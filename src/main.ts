@@ -61,10 +61,24 @@ function flightPlanner() {
 }
 
 function hangar() {
-  const aircraft = [{name:"Airbus A320 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",code:"A320",status:"PLANNED"},{name:"Boeing 737 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",code:"B737",status:"PLANNED"},{name:"Airbus A330 family",type:"WIDE-BODY · LONG RANGE",code:"A330",status:"PLANNED"},{name:"Boeing 777 family",type:"WIDE-BODY · LONG RANGE",code:"B777",status:"PLANNED"}];
-  return `<section class="page-intro"><div class="eyebrow">AIRCRAFT COLLECTION</div><h1>Aircraft <span>hangar.</span></h1><p>Katalog awal keluarga pesawat yang direncanakan untuk simulator.</p></section><section class="hangar-grid">${aircraft.map(a=>`<article class="aircraft-card"><div class="aircraft-visual"><span class="aircraft-code">${a.code}</span><span class="aircraft-silhouette">✈</span><span class="aircraft-status">${a.status}</span></div><div class="aircraft-info"><div class="card-kicker">${a.type}</div><h2>${a.name}</h2><p>Model 3D, cockpit, dan flight systems belum tersedia.</p></div></article>`).join("")}</section>`;
+  const fleet = [
+    {id:"A320",name:"Airbus A320 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",price:1800},
+    {id:"B737",name:"Boeing 737 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",price:2200},
+    {id:"A330",name:"Airbus A330 family",type:"WIDE-BODY · LONG RANGE",price:4200},
+    {id:"B777",name:"Boeing 777 family",type:"WIDE-BODY · LONG RANGE",price:5500}
+  ];
+  let profile: {credits?:number;ownedAircraft?:string[];activeAircraft?:string} = {};
+  try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+  const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
+  const active = owned.includes(String(profile.activeAircraft || "")) ? String(profile.activeAircraft) : (owned[0] || "");
+  const credits = Math.max(0, Math.floor(Number(profile.credits) || 0));
+  const cards = fleet.map(a => {
+    const isOwned = owned.includes(a.id);
+    const isActive = active === a.id;
+    return `<article class="aircraft-card ${isActive ? "aircraft-active" : ""}"><div class="aircraft-visual"><span class="aircraft-code">${a.id}</span><span class="aircraft-silhouette">✈</span><span class="aircraft-status">${isActive ? "ACTIVE" : isOwned ? "OWNED" : "LOCKED"}</span></div><div class="aircraft-info"><div class="card-kicker">${a.type}</div><h2>${a.name}</h2><p>${isOwned ? (isActive ? "Pesawat aktif untuk profil simulator." : "Sudah menjadi bagian dari hangar kamu.") : "Beli menggunakan credits hasil penerbangan virtual."}</p><div class="aircraft-economy"><strong>${isOwned ? "OWNED" : a.price.toLocaleString("en-US") + " cr"}</strong><button class="camera-button aircraft-action" data-aircraft="${a.id}" data-action="${isOwned ? "select" : "buy"}" ${isActive ? "disabled" : ""}>${isActive ? "Selected" : isOwned ? "Select aircraft" : "Purchase"}</button></div></div></article>`;
+  }).join("");
+  return `<section class="page-intro"><div class="eyebrow">AIRCRAFT COLLECTION</div><h1>Aircraft <span>hangar.</span></h1><p>Koleksi pesawat dan ekonomi virtual simulator.</p></section><section class="hangar-wallet panel"><div><div class="eyebrow">HANGAR BALANCE</div><strong>${credits.toLocaleString("en-US")} cr</strong><span>Virtual credits</span></div><div><div class="eyebrow">OWNED AIRCRAFT</div><strong>${owned.length}</strong><span>Aircraft in collection</span></div></section><section class="hangar-grid">${cards}</section><p class="form-hint hangar-note">Pesawat dan transaksi hanya berlaku di dalam game. Credits didapat dari penyelesaian penerbangan virtual.</p>`;
 }
-
 function academy() {
   const modules = [{n:"01",title:"Simulator orientation",desc:"Kenali antarmuka, kamera, dan kontrol dasar."},{n:"02",title:"Cockpit familiarization",desc:"Pengenalan area cockpit dan instrumen simulasi."},{n:"03",title:"Flight controls",desc:"Pelajari input kontrol dalam lingkungan latihan virtual."},{n:"04",title:"Navigation concepts",desc:"Pengenalan konsep rute dan tampilan navigasi."}];
   return `<section class="page-intro"><div class="eyebrow">LEARN THE SIMULATOR</div><h1>Aviation <span>academy.</span></h1><p>Jalur belajar bertahap yang akan dibangun sebagai bagian dari simulator game.</p></section><section class="academy-list">${modules.map(m=>`<article class="academy-card"><span class="module-number">${m.n}</span><div><span class="card-kicker">TRAINING MODULE · PLANNED</span><h2>${m.title}</h2><p>${m.desc}</p></div><span class="module-lock">COMING LATER</span></article>`).join("")}</section>`;
@@ -234,6 +248,38 @@ function setSection(section: Section, startFlight = false) {
     } catch { salaryLog = []; }
     const history = document.querySelector<HTMLElement>("#salary-history-list");
     if (history) history.innerHTML = salaryLog.slice(0, 5).map(item => "<div class=\"salary-history-row\"><div><strong>" + String(item.airline || "Independent") + "</strong><span>" + String(item.contract || "Starter Contract") + " · " + String(item.airport || "—") + "</span></div><b>+" + Math.max(0, Number(item.payout) || 0).toLocaleString("en-US") + " cr</b></div>").join("") || "<div class=\"flight-log-empty\"><strong>Belum ada pembayaran</strong><span>Gaji virtual muncul setelah landing berhasil.</span></div>";
+  }
+  if (section === "hangar") {
+    document.querySelectorAll<HTMLButtonElement>(".aircraft-action").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.aircraft || "";
+      const action = button.dataset.action;
+      const prices: Record<string, number> = {A320:1800,B737:2200,A330:4200,B777:5500};
+      let profile: Record<string, unknown> = {};
+      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+      const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft.filter((item): item is string => typeof item === "string") : ["A320"];
+      let credits = Math.max(0, Math.floor(Number(profile.credits) || 0));
+      if (!Object.prototype.hasOwnProperty.call(prices, id)) return;
+      if (action === "buy") {
+        const price = prices[id];
+        if (owned.includes(id)) return;
+        if (credits < price) {
+          const note = document.querySelector<HTMLElement>(".hangar-note");
+          if (note) note.textContent = "Credits belum cukup. Selesaikan penerbangan virtual untuk mendapat saldo.";
+          else alert("Credits belum cukup. Selesaikan penerbangan virtual untuk mendapat saldo.");
+          return;
+        }
+        credits -= price;
+        owned.push(id);
+        profile.credits = credits;
+        profile.ownedAircraft = owned;
+        profile.activeAircraft = id;
+      } else if (action === "select" && owned.includes(id)) {
+        profile.ownedAircraft = owned;
+        profile.activeAircraft = id;
+      } else return;
+      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
+      setSection("hangar");
+    }));
   }
   if (section === "flight") {
     const departure = document.querySelector<HTMLSelectElement>("#departure");
