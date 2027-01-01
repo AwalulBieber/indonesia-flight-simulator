@@ -318,6 +318,29 @@ function setSection(section: Section, startFlight = false) {
       setSection("hangar");
     }));
   }
+  if (section === "hangar") {
+    document.querySelectorAll<HTMLButtonElement>(".aircraft-damage-repair").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.aircraft || "";
+      let profile: Record<string, unknown> = {};
+      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+      const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
+      const damages = profile.aircraftDamage && typeof profile.aircraftDamage === "object" ? profile.aircraftDamage as Record<string,number> : {};
+      const damage = Math.max(0, Math.min(100, Number(damages[id] ?? 0)));
+      const cost = 250 + damage * 10;
+      const credits = Math.max(0, Math.floor(Number(profile.credits) || 0));
+      if (!owned.includes(id) || damage <= 0) return;
+      if (credits < cost) {
+        const note = document.querySelector<HTMLElement>(".hangar-note");
+        if (note) note.textContent = "Credits belum cukup untuk memperbaiki damage. Selesaikan penerbangan virtual untuk mendapat credits.";
+        return;
+      }
+      damages[id] = 0;
+      profile.aircraftDamage = damages;
+      profile.credits = credits - cost;
+      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
+      setSection("hangar");
+    }));
+  }
   if (section === "flight") {
     const departure = document.querySelector<HTMLSelectElement>("#departure");
     const arrival = document.querySelector<HTMLSelectElement>("#arrival");
