@@ -76,10 +76,10 @@ export function mountPrototype(): () => void {
   const refreshWorldWeather = async () => {
     if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
     try {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,cloud_cover&timezone=auto";
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&timezone=auto";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number; cloud_cover?: number } };
+      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number; wind_direction_10m?: number; cloud_cover?: number } };
       const current = data.current;
       if (!current || typeof current.weather_code !== "number") throw new Error("Weather data unavailable");
       worldWeatherCode = current.weather_code;
@@ -91,6 +91,14 @@ export function mountPrototype(): () => void {
       if (temperatureElement) temperatureElement.textContent = typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) + "°C" : "--°C";
       const windElement = document.querySelector<HTMLElement>("#world-wind");
       if (windElement) windElement.textContent = "WIND · " + Math.round(worldWindSpeed) + " KM/H";
+      const windDirection = typeof current.wind_direction_10m === "number" ? current.wind_direction_10m : null;
+      const windDirectionElement = document.querySelector<HTMLElement>("#world-wind-direction");
+      const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      if (windDirectionElement) {
+        windDirectionElement.textContent = windDirection === null
+          ? "DIR · --"
+          : "DIR · " + compass[Math.round(windDirection / 45) % 8] + " " + Math.round(windDirection) + "°";
+      }
       scene.fogMode = Scene.FOGMODE_EXP;
       scene.fogDensity = label === "FOG" ? 0.035 : label === "RAIN" || label === "SHOWERS" || label === "THUNDERSTORM" ? 0.012 : label === "CLOUDY" ? 0.004 : 0;
       scene.fogColor = new Color3(0.48, 0.57, 0.63);
