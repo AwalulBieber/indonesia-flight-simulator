@@ -406,8 +406,8 @@ export function mountPrototype(): () => void {
   lavatoryDoor.position.set(3.95, 2.82, 13.0);
   lavatoryDoor.material = cabinTrimMat;
   const aftCabinDoor = MeshBuilder.CreateBox("aft-cabin-door", { width: 1.0, height: 1.72, depth: 0.12 }, scene);
-  cabinDoor.position.set(2.75, 2.9, 13.5);
-  cabinDoor.material = cabinTrimMat;
+  aftCabinDoor.position.set(2.75, 2.9, 13.5);
+  aftCabinDoor.material = cabinTrimMat;
   const serviceArea = [ ...galleyPanels, lavatory, lavatoryDoor, aftCabinDoor ];
 
   // Ceiling light strips use emissive material rather than many dynamic lights.
@@ -452,6 +452,34 @@ export function mountPrototype(): () => void {
     cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) }
   };
+  const cabinActionButtons = document.querySelectorAll<HTMLButtonElement>("[data-cabin-action]");
+  let cabinLightsOn = true;
+  let passengersVisible = true;
+  let aftDoorOpen = false;
+  const cabinActionHandlers: Array<() => void> = [];
+  cabinActionButtons.forEach(button => {
+    const handler = () => {
+      const action = button.dataset.cabinAction;
+      if (action === "lights") {
+        cabinLightsOn = !cabinLightsOn;
+        cabinLights.forEach(mesh => { mesh.isVisible = cabinLightsOn; });
+        button.textContent = cabinLightsOn ? "Lights: On" : "Lights: Off";
+        button.classList.toggle("selected", cabinLightsOn);
+      } else if (action === "passengers") {
+        passengersVisible = !passengersVisible;
+        passengerMeshes.forEach(mesh => { mesh.isVisible = passengersVisible; });
+        button.textContent = passengersVisible ? "Passengers: On" : "Passengers: Off";
+        button.classList.toggle("selected", passengersVisible);
+      } else if (action === "door") {
+        aftDoorOpen = !aftDoorOpen;
+        aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
+        button.textContent = aftDoorOpen ? "Door: Open" : "Door: Closed";
+        button.classList.toggle("selected", aftDoorOpen);
+      }
+    };
+    button.addEventListener("click", handler);
+    cabinActionHandlers.push(() => button.removeEventListener("click", handler));
+  });
   const presetButtons = document.querySelectorAll<HTMLButtonElement>("[data-camera]");
   const handlers: Array<() => void> = [];
   presetButtons.forEach(button => {
@@ -489,6 +517,7 @@ export function mountPrototype(): () => void {
   return () => {
     window.removeEventListener("resize", resize);
     handlers.forEach(remove => remove());
+    cabinActionHandlers.forEach(remove => remove());
     camera.detachControl();
     scene.dispose();
     engine.dispose();
