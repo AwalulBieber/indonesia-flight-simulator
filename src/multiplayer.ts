@@ -85,6 +85,13 @@ async function startVoice() {
     renderVoice();
     return;
   }
+  let certification: { pilot?: boolean; atc?: boolean } = {};
+  try { certification = JSON.parse(localStorage.getItem("ifs-academy-cert-v1") || "{}"); } catch { certification = {}; }
+  if ((role === "Pilot" && !certification.pilot) || (role === "ATC virtual" && !certification.atc)) {
+    voiceStatus = "Selesaikan sertifikasi " + role + " di Academy terlebih dahulu";
+    renderVoice();
+    return;
+  }
   try {
     localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     voiceMuted = false;
