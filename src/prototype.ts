@@ -875,6 +875,13 @@ export function mountPrototype(): () => void {
     if (waypointLabel) waypointLabel.textContent = "PHASE · " + phase;
     if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
     if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
+    const timeLabel = document.querySelector<HTMLElement>("#flight-time-status");
+    if (timeLabel) {
+      const elapsed = Math.max(0, Math.floor(flightElapsedSeconds));
+      const target = Math.max(0, Math.round(targetGameDurationSeconds));
+      const formatTime = (seconds: number) => Math.floor(seconds / 60) + "m " + String(seconds % 60).padStart(2, "0") + "s";
+      timeLabel.textContent = "TIME · " + formatTime(elapsed) + " / EST. " + formatTime(target);
+    }
     const resultBanner = document.querySelector<HTMLElement>("#flight-result-banner");
     const resultDestination = document.querySelector<HTMLElement>("#flight-result-destination");
     if (resultBanner) resultBanner.hidden = !flightLanded;
@@ -1566,6 +1573,7 @@ export function mountPrototype(): () => void {
     previousFlightFrame = flightNow;
     if (flightActive) {
       flightElapsedSeconds += delta;
+      updateFlightProgress();
       if (!activeGameFailure && flightElapsedSeconds >= nextGameFailureAt) {
         activeGameFailure = gameFailureTypes[Math.floor(Math.random() * gameFailureTypes.length)];
         updateGameFailureAlert();
