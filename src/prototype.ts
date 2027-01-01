@@ -137,6 +137,19 @@ export function mountPrototype(): () => void {
   const cityLightMeshes: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
   const airportLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   const distantCityLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const starMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const starMat = material("night-sky-stars", new Color3(0.82, 0.88, 1), 0.1);
+  starMat.emissiveColor = new Color3(0.68, 0.78, 1);
+  starMat.disableLighting = true;
+  for (let i = 0; i < 64; i++) {
+    const angle = i * 2.399963;
+    const radius = 52 + (i % 5) * 3.2;
+    const star = MeshBuilder.CreateSphere("night-sky-star", { diameter: 0.12 + (i % 3) * 0.035, segments: 4 }, scene);
+    star.position.set(Math.cos(angle) * radius, 34 + (i % 7) * 2.1, Math.sin(angle) * radius);
+    star.material = starMat;
+    star.isVisible = false;
+    starMeshes.push(star);
+  }
   const distantCityLightMat = material("distant-city-lights", new Color3(0.95, 0.62, 0.25), 0.2);
   distantCityLightMat.emissiveColor = new Color3(0.8, 0.38, 0.08);
   for (let i = 0; i < 48; i++) {
@@ -1739,6 +1752,10 @@ export function mountPrototype(): () => void {
     for (const light of distantCityLightMeshes) {
       light.isVisible = cityLightsActive;
       light.visibility = nightLightBlend * 0.82;
+    }
+    for (const star of starMeshes) {
+      star.isVisible = nightLightBlend > 0.28;
+      star.visibility = Math.max(0, (nightLightBlend - 0.18) / 0.82);
     }
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
