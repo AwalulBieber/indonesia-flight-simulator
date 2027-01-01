@@ -39,6 +39,7 @@ function renderVoice() {
     mute.hidden = !localVoiceStream;
     mute.textContent = voiceMuted ? "Nyalakan mic" : "Mute mic";
   }
+  renderAtc();
 }
 function sendVoiceSignal(event: string, payload: VoiceSignal) {
   if (roomChannel) void roomChannel.send({ type: "broadcast", event, payload });
@@ -78,6 +79,12 @@ async function makeVoicePeer(id: string) {
 }
 async function startVoice() {
   if (!roomChannel) return;
+  const role = (activeRoomPlayer || currentPlayer()).role;
+  if (role !== "Pilot" && role !== "ATC virtual") {
+    voiceStatus = "Voice khusus pemain Pilot dan ATC";
+    renderVoice();
+    return;
+  }
   try {
     localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     voiceMuted = false;
@@ -221,6 +228,7 @@ function renderAtc() {
   panel.hidden = !roomChannel;
   controls.hidden = player.role !== "ATC virtual";
   requests.hidden = player.role !== "Pilot";
+  [controls, requests].forEach(group => group.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = !localVoiceStream || voiceMuted; }));
   const relevant = atcEvents.filter(item => item.airport === player.airport).slice(-12);
   feed.innerHTML = relevant.length ? relevant.map(item => {
     const time = new Date(item.sentAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
