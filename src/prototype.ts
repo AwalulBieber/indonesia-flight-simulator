@@ -234,12 +234,71 @@ export function mountPrototype(): () => void {
   noseWheel.position.set(3.4, 1.32, 2.0);
   noseWheel.material = darkMat;
 
+
+  // Cockpit visual blockout: geometry only, with no functional flight instruments.
+  const cockpitFloor = MeshBuilder.CreateBox("cockpit-floor", { width: 2.7, height: 0.12, depth: 3.2 }, scene);
+  cockpitFloor.position.set(3.4, 1.75, 2.2);
+  cockpitFloor.material = roofMat;
+  const panelMat = material("cockpit-panel", new Color3(0.055, 0.085, 0.12), 0.45);
+  const screenMat = material("cockpit-display-glass", new Color3(0.015, 0.055, 0.075), 0.18);
+  const seatMatCockpit = material("pilot-seat-fabric", new Color3(0.12, 0.19, 0.25), 0.9);
+  const trimMat = material("cockpit-trim", new Color3(0.28, 0.36, 0.42), 0.55);
+  const instrumentPanel = MeshBuilder.CreateBox("instrument-panel", { width: 2.65, height: 0.68, depth: 0.32 }, scene);
+  instrumentPanel.position.set(3.4, 2.48, 0.95);
+  instrumentPanel.material = panelMat;
+  for (const x of [2.72, 3.4, 4.08]) {
+    const display = MeshBuilder.CreateBox("instrument-display", { width: 0.52, height: 0.38, depth: 0.035 }, scene);
+    display.position.set(x, 2.5, 0.775);
+    display.material = screenMat;
+    const displayGlow = MeshBuilder.CreateBox("display-accent", { width: 0.34, height: 0.018, depth: 0.012 }, scene);
+    displayGlow.position.set(x, 2.38, 0.75);
+    displayGlow.material = accentMat;
+  }
+  for (const x of [2.75, 4.05]) {
+    const seatBase = MeshBuilder.CreateBox("pilot-seat-base", { width: 0.72, height: 0.18, depth: 0.72 }, scene);
+    seatBase.position.set(x, 1.92, 3.0);
+    seatBase.material = trimMat;
+    const seatBack = MeshBuilder.CreateBox("pilot-seat-back", { width: 0.68, height: 1.05, depth: 0.2 }, scene);
+    seatBack.position.set(x, 2.45, 3.3);
+    seatBack.material = seatMatCockpit;
+    const headrest = MeshBuilder.CreateBox("pilot-headrest", { width: 0.42, height: 0.28, depth: 0.22 }, scene);
+    headrest.position.set(x, 3.08, 3.3);
+    headrest.material = seatMatCockpit;
+  }
+  const pedestal = MeshBuilder.CreateBox("center-pedestal", { width: 0.62, height: 0.38, depth: 1.55 }, scene);
+  pedestal.position.set(3.4, 2.08, 2.05);
+  pedestal.material = panelMat;
+  for (const x of [3.22, 3.52]) {
+    const throttle = MeshBuilder.CreateBox("throttle-lever", { width: 0.07, height: 0.34, depth: 0.09 }, scene);
+    throttle.position.set(x, 2.43, 1.85);
+    throttle.material = yellowMat;
+  }
+  const overhead = MeshBuilder.CreateBox("overhead-panel", { width: 2.3, height: 0.16, depth: 0.85 }, scene);
+  overhead.position.set(3.4, 3.55, 2.0);
+  overhead.material = panelMat;
+  for (let x = 2.55; x <= 4.25; x += 0.28) {
+    const switchTile = MeshBuilder.CreateBox("overhead-switch-tile", { width: 0.13, height: 0.06, depth: 0.13 }, scene);
+    switchTile.position.set(x, 3.43, 1.95);
+    switchTile.material = trimMat;
+  }
+  const sideConsoleLeft = MeshBuilder.CreateBox("left-side-console", { width: 0.28, height: 0.38, depth: 1.8 }, scene);
+  sideConsoleLeft.position.set(2.15, 2.02, 2.25);
+  sideConsoleLeft.material = panelMat;
+  const sideConsoleRight = sideConsoleLeft.clone("right-side-console");
+  if (sideConsoleRight) sideConsoleRight.position.x = 4.65;
+  const cockpitShell = MeshBuilder.CreateBox("cockpit-interior-shell", { width: 3.0, height: 1.95, depth: 3.35 }, scene);
+  cockpitShell.position.set(3.4, 2.65, 2.35);
+  cockpitShell.material = panelMat;
+  cockpitShell.isVisible = false;
+
+  const exteriorMeshes = [fuselage, nose, windshield];
+  const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
-  const presets: Record<string, { alpha: number; beta: number; radius: number }> = {
+  const presets: Record<string, { alpha: number; beta: number; radius: number; cockpit?: boolean; target?: Vector3 }> = {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
-    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 }
+    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },\n    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget }
   };
   const presetButtons = document.querySelectorAll<HTMLButtonElement>("[data-camera]");
   const handlers: Array<() => void> = [];
@@ -247,7 +306,7 @@ export function mountPrototype(): () => void {
     const handler = () => {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
-      camera.alpha = preset.alpha;
+      exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });\n      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;\n      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;\n      camera.setTarget(preset.target || target);\n      camera.alpha = preset.alpha;
       camera.beta = preset.beta;
       camera.radius = preset.radius;
       presetButtons.forEach(item => item.classList.toggle("selected", item === button));
