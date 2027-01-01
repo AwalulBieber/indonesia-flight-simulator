@@ -461,7 +461,7 @@ export function mountPrototype(): () => void {
       boardingTargets.push({ root, x, z: z + 0.12, delay: (row * 3 + seat) * 520 });
     }
   }
-  const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights, ...passengerMeshes];
+  const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
   const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
@@ -493,6 +493,7 @@ export function mountPrototype(): () => void {
         button.textContent = passengersVisible ? "Passengers: On" : "Passengers: Off";
         button.classList.toggle("selected", passengersVisible);
       } else if (action === "boarding") {
+        document.querySelector<HTMLButtonElement>('[data-camera="cabin"]')?.click();
         boardingStartedAt = performance.now();
         boardingComplete = false;
         passengerRoots.forEach(root => root.setEnabled(passengersVisible));
