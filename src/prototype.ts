@@ -860,6 +860,30 @@ export function mountPrototype(): () => void {
   canvas.addEventListener("pointerup", cockpitTapHandler);
   analogCleanup.push(() => canvas.removeEventListener("pointerup", cockpitTapHandler));
   const cabinActionButtons = document.querySelectorAll<HTMLButtonElement>("[data-cabin-action]");
+  const inspectionChecks = Array.from(document.querySelectorAll<HTMLInputElement>("[data-check-item]"));
+  const inspectionStart = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
+  const inspectionProgress = document.querySelector<HTMLElement>("#checklist-progress");
+  const inspectionStatus = document.querySelector<HTMLElement>("#checklist-status");
+  const updateInspection = () => {
+    const completed = inspectionChecks.filter(item => item.checked).length;
+    if (inspectionProgress) inspectionProgress.textContent = completed + " / " + inspectionChecks.length;
+    if (inspectionStatus) inspectionStatus.textContent = completed === inspectionChecks.length ? "Inspection complete · flight unlocked" : "Inspection pending";
+    if (inspectionStart) {
+      inspectionStart.disabled = completed !== inspectionChecks.length;
+      if (completed !== inspectionChecks.length) {
+        inspectionStart.textContent = "Complete inspection first";
+        inspectionStart.classList.remove("selected");
+      } else if (!flightActive && !flightLanded) {
+        inspectionStart.textContent = "Start free flight";
+      }
+    }
+  };
+  inspectionChecks.forEach(item => item.addEventListener("change", updateInspection));
+  document.querySelector<HTMLButtonElement>("#checklist-reset")?.addEventListener("click", () => {
+    inspectionChecks.forEach(item => { item.checked = false; });
+    updateInspection();
+  });
+  updateInspection();
   let cabinLightsOn = true;
   let passengersVisible = true;
   let aftDoorOpen = false;
@@ -1033,6 +1057,11 @@ export function mountPrototype(): () => void {
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Baggage loading reset · simulation only";
       } else if (action === "flight-start") {
+        if (inspectionChecks.some(item => !item.checked)) {
+          flightStatus("Complete the game inspection checklist first");
+          updateInspection();
+          return;
+        }
         flightActive = !flightActive;
         button.textContent = flightActive ? "Pause flight" : "Resume flight";
         button.classList.toggle("selected", flightActive);
