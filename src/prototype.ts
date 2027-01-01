@@ -12,7 +12,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const target = new Vector3(16, 2.3, 8);
   const camera = new ArcRotateCamera("aircraft-camera", -Math.PI / 2.5, Math.PI / 3.1, 31, target, scene);
   camera.attachControl(canvas, true);
-  camera.lowerRadiusLimit = 9;
+  camera.lowerRadiusLimit = 0.35;
   camera.upperRadiusLimit = 70;
   camera.wheelDeltaPercentage = 0.012;
   camera.panningSensibility = 0;
@@ -597,6 +597,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cockpitSwitches: Array<{ mesh: Mesh; label: string; enabled: boolean }> = [];
   const instrumentScreens: Array<{ screen: Mesh; texture: DynamicTexture }> = [];
   const cockpitTarget = new Vector3(3.4, 2.62, 0.88);
+  const cockpitLookTarget = cockpitTarget.add(new Vector3(0, 0, 1.75));
   let cockpitModelRoot: TransformNode | null = null;
   let cockpitModelContainer: TransformNode | null = null;
   let activeCameraPreset = "cockpit";
@@ -1038,14 +1039,14 @@ export function mountPrototype(startWithCinematic = false): () => void {
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
     top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },
-    cockpit: { alpha: -Math.PI / 2, beta: Math.PI / 2.12, radius: 1.75, cockpit: true, target: cockpitTarget },
+    cockpit: { alpha: -Math.PI / 2, beta: Math.PI / 2.12, radius: 1.75, cockpit: true, target: cockpitLookTarget },
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
     terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
   camera.alpha = presets.cockpit.alpha;
   camera.beta = presets.cockpit.beta;
   camera.radius = presets.cockpit.radius;
-  camera.setTarget(cockpitTarget);
+  camera.setTarget(cockpitLookTarget);
   const flightVisualParts = scene.meshes.filter(mesh => /^(fuselage|nose-cone|main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|cockpit-windshield|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name));
   const flightOriginalPositions = flightVisualParts.map(mesh => mesh.position.clone());
   const flightOffset = Vector3.Zero();
@@ -1642,7 +1643,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
         const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
         if (start) { start.textContent = "Start free flight"; start.classList.remove("selected"); }
         updateAnalogVisuals();
-        camera.setTarget(activeCameraPreset === "cockpit" ? cockpitTarget : target);
+        camera.setTarget(activeCameraPreset === "cockpit" ? cockpitLookTarget : target);
         flightStatus("Flight controls reset");
       } else if (action === "render-performance" || action === "render-balanced" || action === "render-quality") {
         const scale = action === "render-performance" ? 1.5 : action === "render-quality" ? 1 : 1.2;
@@ -1679,6 +1680,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
       camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;
       camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
+      camera.lowerRadiusLimit = preset.cockpit ? 0.35 : 9;
       camera.setTarget(preset.target || target);
       camera.alpha = preset.alpha;
       camera.beta = preset.beta;
@@ -2129,7 +2131,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
       flightOffset.addInPlace(movement);
       cockpitModelContainer?.position.addInPlace(movement);
       flightVisualParts.forEach(mesh => { mesh.position.addInPlace(movement); mesh.rotation.z = -flightSteering * 0.22; });
-      camera.setTarget((activeCameraPreset === "cockpit" ? cockpitTarget : target).add(flightOffset));
+      camera.setTarget((activeCameraPreset === "cockpit" ? cockpitLookTarget : target).add(flightOffset));
     }
     const nowForMultiplayer = Date.now();
     remoteAircraft.forEach((aircraft, id) => {
