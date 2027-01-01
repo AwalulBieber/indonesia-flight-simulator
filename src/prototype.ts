@@ -501,6 +501,55 @@ export function mountPrototype(): () => void {
     terminalRoots.push(root);
     terminalTargets.push({ root, startX, startZ, endX: [21,25,29,33,36,21,25,29][i], endZ: 7.55 + (i % 2) * 0.55, gateX: 13.2 + (i % 4) * 0.45, gateZ: 1.7 + Math.floor(i / 4) * 0.45, delay: i * 650 });
   }
+
+  // Airport staff and animated service traffic: original low-poly NPCs and vehicles.
+  const staffUniform = material("airport-staff-uniform", new Color3(0.08, 0.28, 0.38));
+  const staffVest = material("ground-crew-hi-vis", new Color3(0.92, 0.58, 0.08));
+  const staffRoots: TransformNode[] = [];
+  const staffRoutes: Array<{ root: TransformNode; fromX: number; fromZ: number; toX: number; toZ: number; delay: number }> = [];
+  for (let i = 0; i < 4; i++) {
+    const root = new TransformNode("airport-staff-root", scene);
+    const fromX = [20.2, 25.2, 30.2, 35.2][i];
+    const fromZ = [5.2, 5.2, 7.0, 7.0][i];
+    root.position.set(fromX, 0.18, fromZ);
+    const torso = MeshBuilder.CreateCylinder("airport-staff-torso", { height: 0.7, diameterTop: 0.38, diameterBottom: 0.46, tessellation: 10 }, scene);
+    torso.parent = root; torso.position.y = 0.88; torso.material = i < 2 ? staffUniform : staffVest;
+    const head = MeshBuilder.CreateSphere("airport-staff-head", { diameter: 0.36, segments: 10 }, scene);
+    head.parent = root; head.position.y = 1.48; head.material = passengerSkin[i % passengerSkin.length];
+    const hair = MeshBuilder.CreateSphere("airport-staff-hair", { diameter: 0.37, segments: 8 }, scene);
+    hair.parent = root; hair.position.set(0, 1.61, 0.01); hair.scaling.y = 0.42; hair.material = passengerHair;
+    for (const side of [-1, 1]) {
+      const arm = MeshBuilder.CreateCylinder("airport-staff-arm", { height: 0.56, diameter: 0.13, tessellation: 8 }, scene);
+      arm.parent = root; arm.position.set(side * 0.27, 0.88, 0); arm.rotation.z = side * -0.12; arm.material = torso.material;
+      const leg = MeshBuilder.CreateCylinder("airport-staff-leg", { height: 0.5, diameter: 0.17, tessellation: 8 }, scene);
+      leg.parent = root; leg.position.set(side * 0.12, 0.3, 0); leg.material = passengerPants;
+    }
+    root.setEnabled(false);
+    staffRoots.push(root);
+    staffRoutes.push({ root, fromX, fromZ, toX: [21.0, 26.0, 31.0, 34.0][i], toZ: [6.1, 6.1, 2.8, 2.8][i], delay: i * 420 });
+  }
+  const serviceTrafficRoots: TransformNode[] = [];
+  const serviceTrafficRoutes: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
+  for (let i = 0; i < 2; i++) {
+    const root = new TransformNode("animated-service-vehicle-root", scene);
+    const startX = i === 0 ? 18 : 37;
+    const startZ = i === 0 ? 15.5 : 13.5;
+    const body = MeshBuilder.CreateBox("animated-service-vehicle-body", { width: 1.45, height: 0.8, depth: 2.5 }, scene);
+    body.parent = root; body.position.y = 0.58; body.material = i === 0 ? vehicleOrange : vehicleWhite;
+    const cab = MeshBuilder.CreateBox("animated-service-vehicle-cab", { width: 1.25, height: 0.48, depth: 0.9 }, scene);
+    cab.parent = root; cab.position.set(0, 1.18, -0.55); cab.material = glassMat;
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const wheel = MeshBuilder.CreateCylinder("animated-service-wheel", { height: 0.14, diameter: 0.38, tessellation: 8 }, scene);
+      wheel.parent = root; wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 0.72, 0.32, end * 0.78); wheel.material = darkMat;
+    }
+    root.position.set(startX, 0, startZ);
+    root.setEnabled(false);
+    serviceTrafficRoots.push(root);
+    serviceTrafficRoutes.push({ root, startX, startZ, endX: i === 0 ? 33 : 20, endZ: i === 0 ? 14.8 : 3.8, delay: i * 1800 });
+  }
+  let apronActivityStartedAt = -1;
+  let apronActivityComplete = false;
+
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
@@ -549,6 +598,16 @@ export function mountPrototype(): () => void {
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Check-in in progress · boarding passes being prepared";
         button.classList.add("selected");
+      } else if (action === "apron-activity") {
+        document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
+        apronActivityStartedAt = performance.now();
+        apronActivityComplete = false;
+        staffRoots.forEach(root => root.setEnabled(true));
+        serviceTrafficRoots.forEach(root => root.setEnabled(true));
+        button.textContent = "Apron: Active";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Airport staff and ground service vehicles active · simulation only";
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
@@ -566,7 +625,7 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
-      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));
+      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));\n      staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));\n      serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
@@ -583,6 +642,35 @@ export function mountPrototype(): () => void {
   });
 
   const boardingObserver = scene.onBeforeRenderObservable.add(() => {
+    if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
+      const activityElapsed = performance.now() - apronActivityStartedAt;
+      let staffDone = true;
+      for (const staff of staffRoutes) {
+        const t = Math.max(0, Math.min(1, (activityElapsed - staff.delay) / 3600));
+        if (t < 1) staffDone = false;
+        const eased = t * t * (3 - 2 * t);
+        staff.root.position.x = staff.fromX + (staff.toX - staff.fromX) * eased;
+        staff.root.position.z = staff.fromZ + (staff.toZ - staff.fromZ) * eased;
+        staff.root.position.y = 0.18 + (t > 0 && t < 1 ? Math.abs(Math.sin(activityElapsed * 0.012)) * 0.035 : 0);
+        staff.root.rotation.y = Math.atan2(staff.toX - staff.fromX, staff.toZ - staff.fromZ);
+      }
+      let vehiclesDone = true;
+      for (const vehicle of serviceTrafficRoutes) {
+        const t = Math.max(0, Math.min(1, (activityElapsed - vehicle.delay) / 6800));
+        if (t < 1) vehiclesDone = false;
+        const eased = t * t * (3 - 2 * t);
+        vehicle.root.position.x = vehicle.startX + (vehicle.endX - vehicle.startX) * eased;
+        vehicle.root.position.z = vehicle.startZ + (vehicle.endZ - vehicle.startZ) * eased;
+        vehicle.root.rotation.y = Math.atan2(vehicle.endX - vehicle.startX, vehicle.endZ - vehicle.startZ);
+      }
+      if (staffDone && vehiclesDone) {
+        apronActivityComplete = true;
+        const activityButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="apron-activity"]');
+        if (activityButton) activityButton.textContent = "Apron: Completed";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Ground crew at assigned positions · service vehicles parked · simulation only";
+      }
+    }
     if (terminalWalkStartedAt >= 0 && !terminalWalkComplete) {
       const elapsed = performance.now() - terminalWalkStartedAt;
       let finished = true;
