@@ -461,6 +461,46 @@ export function mountPrototype(): () => void {
       boardingTargets.push({ root, x, z: z + 0.12, delay: (row * 3 + seat) * 520 });
     }
   }
+  // Terminal NPCs: original open-world-inspired characters with carry-on luggage.
+  const terminalRoots: TransformNode[] = [];
+  const terminalTargets: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
+  let terminalWalkStartedAt = -1;
+  let terminalWalkComplete = false;
+  const luggageMat = material("npc-carry-on", new Color3(0.16, 0.20, 0.25), 0.55);
+  const luggageHandleMat = material("npc-luggage-handle", new Color3(0.55, 0.60, 0.64), 0.35);
+  for (let i = 0; i < 8; i++) {
+    const root = new TransformNode("terminal-passenger-root", scene);
+    const startX = 19.5 + (i % 4) * 1.15;
+    const startZ = 12.1 + Math.floor(i / 4) * 0.8;
+    root.position.set(startX, 0.2, startZ);
+    const shirt = passengerClothes[i % passengerClothes.length];
+    const skin = passengerSkin[(i + 1) % passengerSkin.length];
+    const body = MeshBuilder.CreateCylinder("terminal-npc-torso", { height: 0.68, diameterTop: 0.38, diameterBottom: 0.46, tessellation: 12 }, scene);
+    body.parent = root; body.position.y = 0.88; body.material = shirt;
+    const neck = MeshBuilder.CreateCylinder("terminal-npc-neck", { height: 0.12, diameter: 0.14, tessellation: 8 }, scene);
+    neck.parent = root; neck.position.y = 1.26; neck.material = skin;
+    const head = MeshBuilder.CreateSphere("terminal-npc-head", { diameter: 0.38, segments: 12 }, scene);
+    head.parent = root; head.position.y = 1.48; head.material = skin;
+    const hair = MeshBuilder.CreateSphere("terminal-npc-hair", { diameter: 0.39, segments: 10 }, scene);
+    hair.parent = root; hair.position.set(0, 1.61, 0.015); hair.scaling.y = 0.48; hair.material = passengerHair;
+    for (const side of [-1, 1]) {
+      const arm = MeshBuilder.CreateCylinder("terminal-npc-arm", { height: 0.58, diameterTop: 0.12, diameterBottom: 0.16, tessellation: 8 }, scene);
+      arm.parent = root; arm.position.set(side * 0.29, 0.9, 0); arm.rotation.z = side * -0.2; arm.material = shirt;
+      const hand = MeshBuilder.CreateSphere("terminal-npc-hand", { diameter: 0.14, segments: 8 }, scene);
+      hand.parent = root; hand.position.set(side * 0.31, 0.58, 0.01); hand.material = skin;
+      const leg = MeshBuilder.CreateCylinder("terminal-npc-leg", { height: 0.52, diameter: 0.18, tessellation: 8 }, scene);
+      leg.parent = root; leg.position.set(side * 0.12, 0.31, 0); leg.material = passengerPants;
+      const shoe = MeshBuilder.CreateBox("terminal-npc-shoe", { width: 0.18, height: 0.11, depth: 0.31 }, scene);
+      shoe.parent = root; shoe.position.set(side * 0.12, 0.06, -0.06); shoe.material = passengerShoes;
+    }
+    const suitcase = MeshBuilder.CreateBox("carry-on-suitcase", { width: 0.38, height: 0.52, depth: 0.2 }, scene);
+    suitcase.parent = root; suitcase.position.set(0.48, 0.38, -0.02); suitcase.material = luggageMat;
+    const handle = MeshBuilder.CreateBox("carry-on-handle", { width: 0.04, height: 0.2, depth: 0.04 }, scene);
+    handle.parent = root; handle.position.set(0.48, 0.74, -0.02); handle.material = luggageHandleMat;
+    root.setEnabled(false);
+    terminalRoots.push(root);
+    terminalTargets.push({ root, startX, startZ, endX: [21,25,29,33,36,21,25,29][i], endZ: 7.55 + (i % 2) * 0.55, delay: i * 650 });
+  }
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
@@ -472,7 +512,8 @@ export function mountPrototype(): () => void {
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
     top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },
     cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
-    cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) }
+    cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
+    terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
   const cabinActionButtons = document.querySelectorAll<HTMLButtonElement>("[data-cabin-action]");
   let cabinLightsOn = true;
@@ -499,6 +540,13 @@ export function mountPrototype(): () => void {
         passengerRoots.forEach(root => root.setEnabled(passengersVisible));
         button.textContent = "Boarding: In progress";
         button.classList.add("selected");
+      } else if (action === "terminal-walk") {
+        document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
+        terminalWalkStartedAt = performance.now();
+        terminalWalkComplete = false;
+        terminalRoots.forEach(root => root.setEnabled(true));
+        button.textContent = "Terminal: Walking";
+        button.classList.add("selected");
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
@@ -516,6 +564,7 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
+      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
@@ -532,6 +581,20 @@ export function mountPrototype(): () => void {
   });
 
   const boardingObserver = scene.onBeforeRenderObservable.add(() => {
+    if (terminalWalkStartedAt >= 0 && !terminalWalkComplete) {
+      const elapsed = performance.now() - terminalWalkStartedAt;
+      let finished = true;
+      for (const passenger of terminalTargets) {
+        const t = Math.max(0, Math.min(1, (elapsed - passenger.delay) / 4200));
+        if (t < 1) finished = false;
+        const eased = t * t * (3 - 2 * t);
+        passenger.root.position.x = passenger.startX + (passenger.endX - passenger.startX) * eased;
+        passenger.root.position.z = passenger.startZ + (passenger.endZ - passenger.startZ) * eased;
+        passenger.root.position.y = 0.2 + (t > 0 && t < 1 ? Math.abs(Math.sin(t * Math.PI * 9)) * 0.035 : 0);
+        passenger.root.rotation.y = Math.atan2(passenger.endX - passenger.startX, passenger.startZ - passenger.endZ);
+      }
+      if (finished) { terminalWalkComplete = true; const walkButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="terminal-walk"]'); if (walkButton) walkButton.textContent = "Terminal: At check-in"; }
+    }
     if (boardingStartedAt < 0 || boardingComplete) return;
     const elapsed = performance.now() - boardingStartedAt;
     let finished = true;
