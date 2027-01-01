@@ -238,8 +238,10 @@ export function mountPrototype(): () => void {
     { altitude: 27, size: 1.35, drift: 0.68, verticalScale: 0.28, opacity: 0.58, color: new Color3(0.78, 0.83, 0.88), nodes: [] as TransformNode[] },
     { altitude: 39, size: 1.72, drift: 0.42, verticalScale: 0.14, opacity: 0.40, color: new Color3(0.88, 0.91, 0.94), nodes: [] as TransformNode[] }
   ];
+  const cloudBandMaterials: StandardMaterial[] = [];
   cloudBands.forEach((band, bandIndex) => {
     const bandMat = material("live-cloud-band-" + bandIndex, band.color, 1);
+    cloudBandMaterials.push(bandMat);
     bandMat.alpha = band.opacity;
     bandMat.disableLighting = true;
     for (let i = 0; i < 4; i++) {
@@ -1893,6 +1895,20 @@ export function mountPrototype(): () => void {
     moon.visibility = Math.max(0, Math.min(1, (nightLightBlend - 0.12) / 0.88));
     const visibleClusters = cloudCoverage > 4 ? Math.max(1, Math.ceil((cloudCoverage / 100) * 12)) : 0;
     const cloudScale = 0.72 + (cloudCoverage / 100) * 0.58;
+    const stormCloudTint = new Color3(0.34, 0.39, 0.47);
+    const fogCloudTint = new Color3(0.82, 0.85, 0.87);
+    cloudBands.forEach((band, bandIndex) => {
+      const bandMat = cloudBandMaterials[bandIndex];
+      const weatherOpacity = weatherIsStormy ? 0.98 : weatherIsWet ? 0.88 : weatherIsFoggy ? 0.76 : 1;
+      bandMat.alpha = band.opacity * weatherOpacity * (0.55 + cloudCoverage / 220);
+      bandMat.diffuseColor = weatherIsStormy
+        ? Color3.Lerp(band.color, stormCloudTint, 0.68)
+        : weatherIsFoggy
+          ? Color3.Lerp(band.color, fogCloudTint, 0.62)
+          : weatherIsWet
+            ? Color3.Lerp(band.color, stormCloudTint, 0.24)
+            : band.color;
+    });
     let cloudIndex = 0;
     for (const band of cloudBands) {
       for (const cloud of band.nodes) {
