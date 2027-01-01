@@ -1306,18 +1306,18 @@ export function mountPrototype(startWithCinematic = false): () => void {
         const altitude = Math.round(1200 + Math.max(0, flightOffset.z * -8));
         ctx.fillStyle = "#42d9ed";
         ctx.font = "bold 25px Arial";
-        ctx.fillText(index === 0 ? "FLIGHT DATA" : index === 1 ? "NAV DISPLAY" : "ENGINE STATUS", 22, 42);
+        ctx.fillText(index === 0 || index === 5 ? "PRIMARY FLIGHT DISPLAY" : index === 1 || index === 4 ? "NAVIGATION DISPLAY" : index === 2 ? "ENGINE WARNING" : "SYSTEM DISPLAY", 22, 42);
         ctx.strokeStyle = "#247b8b";
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(20, 58); ctx.lineTo(492, 58); ctx.stroke();
         ctx.fillStyle = "#e5faff";
         ctx.font = "bold 52px Arial";
-        if (index === 0) {
+        if (index === 0 || index === 5) {
           ctx.fillText(String(speed), 24, 145);
           ctx.font = "20px Arial"; ctx.fillText("SIM SPEED", 26, 178);
           ctx.font = "bold 38px Arial"; ctx.fillText(String(altitude), 24, 260);
           ctx.font = "20px Arial"; ctx.fillText("ALTITUDE", 26, 292);
-        } else if (index === 1) {
+        } else if (index === 1 || index === 4) {
           ctx.font = "bold 34px Arial";
           ctx.fillText(String(heading).padStart(3, "0") + "°", 24, 105);
           ctx.font = "17px Arial"; ctx.fillText("HEADING  ·  " + (flightActive ? "ACTIVE" : "STANDBY"), 26, 130);
@@ -1336,11 +1336,19 @@ export function mountPrototype(startWithCinematic = false): () => void {
           ctx.fillStyle = "#42d9ed"; ctx.font = "bold 18px Arial"; ctx.fillText(destination.code + " · " + destination.name, 22, 365);
           ctx.fillStyle = "#a9c6d0"; ctx.font = "14px Arial"; ctx.fillText(routeDistance >= routeLength ? "LANDING READY" : "DIRECT ROUTE · " + Math.min(100, Math.round(routeDistance / routeLength * 100)) + "%", 22, 345);
           ctx.fillStyle = "#f7c96a"; ctx.beginPath(); ctx.arc(cx + Math.cos((destination.bearing - heading) * Math.PI / 180) * 76, cy - Math.sin((destination.bearing - heading) * Math.PI / 180) * 76, 7, 0, Math.PI * 2); ctx.fill();
-        } else {
+        } else if (index === 2) {
           ctx.fillText(flightThrottle > 0 ? "RUN" : "IDLE", 24, 145);
           ctx.font = "20px Arial"; ctx.fillText("ENGINE", 26, 178);
           ctx.font = "bold 34px Arial"; ctx.fillText(Math.round(flightThrottle * 100) + "%", 24, 260);
           ctx.font = "20px Arial"; ctx.fillText("THROTTLE", 26, 292);
+        } else {
+          ctx.font = "bold 30px Arial";
+          ctx.fillText("ELECTRICAL", 24, 115);
+          ctx.font = "21px Arial";
+          ctx.fillText("BAT 1  " + (isOn("BATTERY 1") ? "ON" : "OFF"), 24, 175);
+          ctx.fillText("BAT 2  " + (isOn("BATTERY 2") ? "ON" : "OFF"), 24, 215);
+          ctx.fillText("APU    " + (isOn("APU MASTER") ? "ON" : "OFF"), 24, 255);
+          ctx.fillText("EXT PWR " + (isOn("EXT POWER") ? "ON" : "OFF"), 24, 295);
         }
       }
       texture.update();
@@ -1597,6 +1605,10 @@ export function mountPrototype(startWithCinematic = false): () => void {
           flightStatus(resolvedTitle + " resolved · game event");
         }
       } else if (action === "flight-start") {
+        if (cockpitModelStatus !== "ready") {
+          flightStatus(cockpitModelStatus === "loading" ? "A320 cockpit is still loading" : "A320 cockpit model unavailable · reload the simulator");
+          return;
+        }
         if (inspectionChecks.some(item => !item.checked)) {
           flightStatus("Complete the game inspection checklist first");
           updateInspection();
@@ -1715,9 +1727,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
-      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;
-      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
       camera.lowerRadiusLimit = preset.cockpit ? 0.35 : 9;
+      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
       camera.setTarget(preset.target || target);
       camera.alpha = preset.alpha;
       camera.beta = preset.beta;
@@ -1997,10 +2008,15 @@ export function mountPrototype(startWithCinematic = false): () => void {
   });
   let frameCount = 0;
   let lastUpdate = performance.now();
+  let lastCockpitDisplayUpdate = 0;
   engine.runRenderLoop(() => {
     const flightNow = performance.now();
     const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
     previousFlightFrame = flightNow;
+    if (flightNow - lastCockpitDisplayUpdate >= 150) {
+      lastCockpitDisplayUpdate = flightNow;
+      refreshCockpitSystems();
+    }
     const throttleLeverAngle = -0.3 * flightThrottle;
     cockpitThrottlePivots.forEach(pivot => { pivot.rotation.x += (throttleLeverAngle - pivot.rotation.x) * Math.min(1, delta * 12); });
     if (flightActive) {
