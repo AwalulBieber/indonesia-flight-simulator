@@ -691,6 +691,7 @@ export function mountPrototype(): () => void {
     const status = document.querySelector<HTMLElement>("#terminal-flow-status");
     if (status) status.textContent = message + " · simulation only";
   };
+  const analogCleanup: Array<() => void> = [];
   const throttlePad = document.querySelector<HTMLElement>("#throttle-pad");
   const throttleThumb = document.querySelector<HTMLElement>("#throttle-thumb");
   const maneuverPad = document.querySelector<HTMLElement>("#maneuver-pad");
@@ -716,7 +717,7 @@ export function mountPrototype(): () => void {
     pad.addEventListener("pointermove", move);
     pad.addEventListener("pointerup", up);
     pad.addEventListener("pointercancel", up);
-    cabinActionHandlers.push(() => { pad.removeEventListener("pointerdown", down); pad.removeEventListener("pointermove", move); pad.removeEventListener("pointerup", up); pad.removeEventListener("pointercancel", up); });
+    analogCleanup.push(() => { pad.removeEventListener("pointerdown", down); pad.removeEventListener("pointermove", move); pad.removeEventListener("pointerup", up); pad.removeEventListener("pointercancel", up); });
   };
   bindAnalog(throttlePad, "throttle");
   bindAnalog(maneuverPad, "maneuver");
@@ -734,7 +735,7 @@ export function mountPrototype(): () => void {
     flightStatus("Cockpit switch activated: " + (mesh.name === "panel-button" ? "panel control" : "overhead switch"));
   };
   canvas.addEventListener("pointerup", cockpitTapHandler);
-  cabinActionHandlers.push(() => canvas.removeEventListener("pointerup", cockpitTapHandler));
+  analogCleanup.push(() => canvas.removeEventListener("pointerup", cockpitTapHandler));
   const cabinActionButtons = document.querySelectorAll<HTMLButtonElement>("[data-cabin-action]");
   let cabinLightsOn = true;
   let passengersVisible = true;
@@ -1214,6 +1215,7 @@ export function mountPrototype(): () => void {
     window.removeEventListener("resize", resize);
     handlers.forEach(remove => remove());
     cabinActionHandlers.forEach(remove => remove());
+    analogCleanup.forEach(remove => remove());
     scene.onBeforeRenderObservable.remove(boardingObserver);
     camera.detachControl();
     scene.dispose();
