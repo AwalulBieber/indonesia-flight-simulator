@@ -47,6 +47,90 @@ export function mountPrototype(): () => void {
   apron.position.set(14, 0.04, 8);
   apron.material = groundMat;
 
+  // Compact terminal/apron environment. Geometry is deliberately low-poly for mobile testing.
+  const terminalMat = material("terminal-concrete", new Color3(0.48, 0.56, 0.61), 0.7);
+  const roofMat = material("terminal-roof", new Color3(0.12, 0.19, 0.25), 0.5);
+  const glassMat = material("terminal-glass", new Color3(0.08, 0.27, 0.34), 0.22);
+  const yellowMat = material("gate-markings", new Color3(0.92, 0.66, 0.16));
+  const vehicleWhite = material("service-vehicle-white", new Color3(0.78, 0.83, 0.84), 0.5);
+  const vehicleOrange = material("service-vehicle-orange", new Color3(0.91, 0.39, 0.12), 0.5);
+  const terminal = MeshBuilder.CreateBox("terminal-main-building", { width: 22, height: 5.2, depth: 12 }, scene);
+  terminal.position.set(28, 2.65, 8);
+  terminal.material = terminalMat;
+  const terminalRoof = MeshBuilder.CreateBox("terminal-roof", { width: 23, height: 0.45, depth: 13 }, scene);
+  terminalRoof.position.set(28, 5.45, 8);
+  terminalRoof.material = roofMat;
+  const glassBand = MeshBuilder.CreateBox("terminal-glass-front", { width: 20, height: 2.4, depth: 0.12 }, scene);
+  glassBand.position.set(28, 2.8, 1.92);
+  glassBand.material = glassMat;
+  for (let x = 19; x <= 37; x += 3) {
+    const mullion = MeshBuilder.CreateBox("terminal-window-mullion", { width: 0.12, height: 2.5, depth: 0.2 }, scene);
+    mullion.position.set(x, 2.8, 1.85);
+    mullion.material = terminalMat;
+  }
+  // Gate apron stand markings and a simple jet bridge reaching toward the parked aircraft.
+  for (const x of [17, 23, 29, 35]) {
+    const standLine = MeshBuilder.CreateBox("stand-guidance-line", { width: 0.16, height: 0.025, depth: 8 }, scene);
+    standLine.position.set(x, 0.11, -1.2);
+    standLine.material = yellowMat;
+    const stopLine = MeshBuilder.CreateBox("stand-stop-line", { width: 4.5, height: 0.025, depth: 0.16 }, scene);
+    stopLine.position.set(x, 0.12, -5.1);
+    stopLine.material = yellowMat;
+  }
+  const bridgeArm = MeshBuilder.CreateBox("jet-bridge-arm", { width: 13, height: 1.25, depth: 1.6 }, scene);
+  bridgeArm.position.set(12.5, 3.5, 1.1);
+  bridgeArm.material = terminalMat;
+  const bridgeGlass = MeshBuilder.CreateBox("jet-bridge-window", { width: 11.8, height: 0.48, depth: 1.66 }, scene);
+  bridgeGlass.position.set(12.5, 3.55, 1.08);
+  bridgeGlass.material = glassMat;
+  const bridgeSupport = MeshBuilder.CreateBox("jet-bridge-support", { width: 0.55, height: 2.4, depth: 0.65 }, scene);
+  bridgeSupport.position.set(12.5, 1.25, 1.1);
+  bridgeSupport.material = terminalMat;
+  // Low-poly floodlight masts with visible light heads.
+  for (const x of [17, 39]) {
+    const mast = MeshBuilder.CreateCylinder("apron-light-mast", { height: 9, diameter: 0.18, tessellation: 8 }, scene);
+    mast.position.set(x, 4.5, -3);
+    mast.material = metalMat;
+    const head = MeshBuilder.CreateBox("apron-light-head", { width: 1.15, height: 0.35, depth: 0.5 }, scene);
+    head.position.set(x, 9.05, -3);
+    head.material = markingMat;
+  }
+  // Static service-vehicle props provide scale and apron context; no operational simulation yet.
+  const makeVehicle = (name: string, x: number, z: number, color: StandardMaterial, width = 1.35, length = 2.5) => {
+    const van = MeshBuilder.CreateBox(name, { width, height: 0.85, depth: length }, scene);
+    van.position.set(x, 0.62, z);
+    van.material = color;
+    const cabin = MeshBuilder.CreateBox(name + "-cab", { width: width * 0.88, height: 0.48, depth: length * 0.38 }, scene);
+    cabin.position.set(x, 1.26, z - length * 0.22);
+    cabin.material = glassMat;
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const wheel = MeshBuilder.CreateCylinder(name + "-wheel", { height: 0.16, diameter: 0.42, tessellation: 10 }, scene);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x + side * width * 0.48, 0.35, z + end * length * 0.32);
+        wheel.material = darkMat;
+      }
+    }
+  };
+  makeVehicle("baggage-tractor", 19, 10, vehicleOrange, 1.1, 2.1);
+  makeVehicle("airport-operations-van", 25, 14, vehicleWhite, 1.45, 2.8);
+  makeVehicle("catering-truck", 34, 12, vehicleWhite, 1.8, 3.8);
+  const serviceCart = MeshBuilder.CreateBox("baggage-cart", { width: 2.5, height: 0.65, depth: 1.2 }, scene);
+  serviceCart.position.set(21.5, 0.48, 15.2);
+  serviceCart.material = vehicleOrange;
+  // Small tropical edge details hint at an Indonesian coastal airport environment.
+  const palmMat = material("palm-trunk", new Color3(0.28, 0.22, 0.14));
+  const leafMat = material("palm-leaves", new Color3(0.10, 0.34, 0.25));
+  for (const x of [44, 48, 52]) {
+    const trunk = MeshBuilder.CreateCylinder("palm-trunk", { height: 4, diameter: 0.28, tessellation: 7 }, scene);
+    trunk.position.set(x, 2, 17);
+    trunk.material = palmMat;
+    const crown = MeshBuilder.CreateSphere("palm-crown", { diameter: 3, segments: 6 }, scene);
+    crown.scaling.y = 0.45;
+    crown.position.set(x, 4.1, 17);
+    crown.material = leafMat;
+  }
+
   // Stylized generic narrow-body aircraft; dimensions are illustrative, not a real aircraft model.
   const fuselage = MeshBuilder.CreateCylinder("fuselage", { height: 17, diameterTop: 0.62, diameterBottom: 1.28, tessellation: 28 }, scene);
   fuselage.rotation.x = Math.PI / 2;
@@ -111,10 +195,10 @@ export function mountPrototype(): () => void {
 
   const fps = document.querySelector<HTMLElement>("#scene-fps");
   const presets: Record<string, { alpha: number; beta: number; radius: number }> = {
-    orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 31 },
-    front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 23 },
-    side: { alpha: 0, beta: Math.PI / 2.2, radius: 27 },
-    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 29 }
+    orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
+    front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
+    side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
+    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 }
   };
   const presetButtons = document.querySelectorAll<HTMLButtonElement>("[data-camera]");
   const handlers: Array<() => void> = [];
