@@ -254,7 +254,7 @@ export function renderMultiplayer() {
         </article>
         <article class="panel mp-chat-panel"><div class="panel-heading"><div><div class="eyebrow">ROOM COMMUNICATION</div><h2>Live chat</h2></div><span class="status-label">LIVE</span></div><div id="mp-chat-messages" class="mp-chat-messages"></div><form id="mp-chat-form" class="mp-chat-form"><input id="mp-chat-input" maxlength="180" placeholder="Tulis pesan..." autocomplete="off" aria-label="Pesan chat"><button class="primary-button" type="submit">Kirim</button></form></article>
       </section>
-      <p class="mp-footnote">Tahap awal multiplayer: room, presence, dan chat realtime. Posisi pesawat 3D bersama, daftar room publik, dan voice chat menyusul. Room ini memakai channel publik dan pesan tidak disimpan permanen.</p>
+      <p class="mp-footnote">Tahap multiplayer: room, presence, chat, dan posisi pesawat 3D realtime. Agar pesawat terlihat pada tahap ini, pemain perlu memilih bandara keberangkatan yang sama. Peta lintas bandara dan voice chat menyusul. Room memakai channel publik dan pesan tidak disimpan permanen.</p>
     </section>`;
 }
 
