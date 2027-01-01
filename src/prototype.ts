@@ -667,7 +667,7 @@ export function mountPrototype(): () => void {
         document.querySelector<HTMLButtonElement>('[data-camera="cabin"]')?.click();
         jetBridgeStartedAt = performance.now();
         jetBridgeComplete = false;
-        terminalRoots.forEach(root => root.setEnabled(true));
+        terminalTargets.forEach(passenger => { passenger.root.position.set(passenger.gateX, 0.2, passenger.gateZ); passenger.root.setEnabled(true); });
         button.textContent = "Jet bridge: Boarding";
         button.classList.add("selected");
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
