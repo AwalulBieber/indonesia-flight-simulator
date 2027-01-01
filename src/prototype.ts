@@ -762,10 +762,20 @@ export function mountPrototype(): () => void {
           ctx.font = "bold 38px Arial"; ctx.fillText(String(altitude), 24, 260);
           ctx.font = "20px Arial"; ctx.fillText("ALTITUDE", 26, 292);
         } else if (index === 1) {
-          ctx.fillText(String(heading).padStart(3, "0") + "°", 24, 145);
-          ctx.font = "20px Arial"; ctx.fillText("HEADING", 26, 178);
-          ctx.font = "bold 34px Arial"; ctx.fillText(flightActive ? "ACTIVE" : "STANDBY", 24, 260);
-          ctx.font = "20px Arial"; ctx.fillText("SIM MODE", 26, 292);
+          ctx.font = "bold 34px Arial";
+          ctx.fillText(String(heading).padStart(3, "0") + "°", 24, 105);
+          ctx.font = "17px Arial"; ctx.fillText("HEADING  ·  " + (flightActive ? "ACTIVE" : "STANDBY"), 26, 130);
+          // Stylized in-game navigation radar: illustrative route, not real navigation data.
+          const cx = 256, cy = 258, radius = 104;
+          ctx.strokeStyle = "#1d7180"; ctx.lineWidth = 2;
+          [35, 68, 102].forEach(r => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
+          ctx.beginPath(); ctx.moveTo(cx - radius, cy); ctx.lineTo(cx + radius, cy); ctx.moveTo(cx, cy - radius); ctx.lineTo(cx, cy + radius); ctx.stroke();
+          ctx.setLineDash([7, 7]); ctx.strokeStyle = "#42d9ed"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx, cy + 72); ctx.lineTo(cx + 48, cy + 20); ctx.lineTo(cx + 18, cy - 42); ctx.lineTo(cx + 72, cy - 82); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate((heading - 180) * Math.PI / 180);
+          ctx.fillStyle = "#f4fbff"; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 13); ctx.lineTo(0, 7); ctx.lineTo(-12, 13); ctx.closePath(); ctx.fill(); ctx.restore();
+          ctx.fillStyle = "#42d9ed"; ctx.font = "16px Arial"; ctx.fillText("SIM ROUTE", 22, 365);
         } else {
           ctx.fillText(flightThrottle > 0 ? "RUN" : "IDLE", 24, 145);
           ctx.font = "20px Arial"; ctx.fillText("ENGINE", 26, 178);
