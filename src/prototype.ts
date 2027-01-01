@@ -1,4 +1,5 @@
-import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, SceneLoader, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/loaders/glTF";
 import { onSharedAircraftState, sendSharedAircraftState, type SharedAircraftState } from "./multiplayer";
 
@@ -599,7 +600,6 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cockpitTarget = new Vector3(3.4, 2.62, 0.88);
   let cockpitModelRoot: TransformNode | null = null;
   let cockpitThrustLevers: Mesh[] = [];
-  let cockpitModelFailed = false;
 
   const A320_MODEL_BASE = "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/";
   const A320_EYE = new Vector3(-0.45, 0.69, 2.6);
@@ -629,7 +629,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     const bottomLeft = new Vector3(...bl);
     const width = Vector3.Distance(topLeft, topRight);
     const height = Vector3.Distance(topLeft, bottomLeft);
-    const center = topLeft.add(topRight).add(bottomLeft).scale(1 / 3).add(new Vector3(0, 0, 0.002));
+    const center = topRight.add(bottomLeft).scale(0.5).add(new Vector3(0, 0, 0.002));
     const display = MeshBuilder.CreatePlane("a320-live-" + name, { width, height }, scene);
     display.position.copyFrom(center);
     display.rotation.x = -Math.atan2(Math.abs(bottomLeft.z - topLeft.z), Math.abs(topLeft.y - bottomLeft.y));
@@ -680,7 +680,6 @@ export function mountPrototype(startWithCinematic = false): () => void {
     addA320Screen("engine-warning", [-0.079, 0.431, 1.747], [0.109, 0.431, 1.747], [-0.079, 0.269, 1.794]);
     addA320Screen("system-display", [-0.082, 0.245, 1.801], [0.112, 0.245, 1.801], [-0.082, 0.133, 1.833]);
   }).catch((error) => {
-    cockpitModelFailed = true;
     const status = document.querySelector<HTMLElement>("#cockpit-system-status");
     if (status) status.textContent = "A320 cockpit model unavailable · check network connection";
     console.warn("A320 cockpit model failed to load", error);
@@ -1013,7 +1012,6 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
-  const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
   const presets: Record<string, { alpha: number; beta: number; radius: number; cockpit?: boolean; cabin?: boolean; target?: Vector3 }> = {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
