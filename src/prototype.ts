@@ -1089,6 +1089,10 @@ export function mountPrototype(): () => void {
             const currentCondition = Math.max(0, Math.min(100, Number(aircraftCondition[activeAircraft] ?? 100)));
             aircraftCondition[activeAircraft] = Math.max(0, currentCondition - 3);
             profile.aircraftCondition = aircraftCondition;
+            const aircraftDamage = profile.aircraftDamage && typeof profile.aircraftDamage === "object" ? profile.aircraftDamage : {};
+            const currentDamage = Math.max(0, Math.min(100, Number(aircraftDamage[activeAircraft] ?? 0)));
+            aircraftDamage[activeAircraft] = Math.min(100, currentDamage + 5);
+            profile.aircraftDamage = aircraftDamage;
             const contractRates: Record<string, number> = { "Starter Contract": 250, "Regional Contract": 450, "Express Contract": 700 };
             const contract = String(profile.contract || "Starter Contract");
             const basePay = contractRates[contract] ?? 250;
