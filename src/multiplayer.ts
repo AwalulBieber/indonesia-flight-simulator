@@ -141,6 +141,7 @@ function updatePresence() {
   if (!roomChannel) return;
   activeRoomPlayer = currentPlayer();
   void roomChannel.track(activeRoomPlayer);
+  renderAtc();
 }
 
 async function connectToRoom(code: string) {
