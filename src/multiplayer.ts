@@ -163,6 +163,7 @@ async function connectToRoom(code: string) {
         z: Math.max(-10000, Math.min(10000, state.z as number)),
         heading: (state.heading as number) % 360,
         airborne: Boolean(state.airborne),
+        phase: typeof state.phase === "string" ? state.phase.slice(0, 24) : "ONLINE",
         updatedAt: typeof state.updatedAt === "number" ? state.updatedAt : Date.now()
       };
       aircraftStateListeners.forEach(listener => listener(safeState));
@@ -206,6 +207,7 @@ export type SharedAircraftState = {
   z: number;
   heading: number;
   airborne: boolean;
+  phase: string;
   updatedAt: number;
 };
 
