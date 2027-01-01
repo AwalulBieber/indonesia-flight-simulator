@@ -42,3 +42,11 @@
 .checklist-footer span{font-size:9px;color:#8294a8}
 .camera-button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:700px){.checklist-items{grid-template-columns:repeat(2,minmax(0,1fr))}.checklist-items label{font-size:9px}.cockpit-checklist{padding:12px}}
+
+
+.damage-heading{margin-top:11px}
+.damage-heading strong{color:#e7a66b}
+.damage-track{background:rgba(231,166,107,.12)}
+.damage-track i{background:linear-gradient(90deg,#d58a4e,#e5b36e)}
+.aircraft-damage-repair{width:100%;margin-top:7px;border-color:rgba(213,138,78,.4);color:#e7b27f}
+.aircraft-damage-repair:hover{background:rgba(213,138,78,.1)}
