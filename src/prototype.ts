@@ -130,6 +130,12 @@ export function mountPrototype(): () => void {
   const roadMat = material("osm-road-material", new Color3(0.20, 0.24, 0.27), 0.95);
   const vegetationMat = material("osm-vegetation-material", new Color3(0.10, 0.31, 0.19), 1);
   const waterMat = material("osm-water-material", new Color3(0.06, 0.29, 0.43), 0.4);
+  const cityLightMat = material("city-window-lights", new Color3(0.95, 0.68, 0.28), 0.25);
+  cityLightMat.emissiveColor = new Color3(0.95, 0.48, 0.12);
+  const airportLightMat = material("airport-night-lights", new Color3(0.78, 0.88, 1.0), 0.2);
+  airportLightMat.emissiveColor = new Color3(0.52, 0.72, 1.0);
+  const cityLightMeshes: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  const airportLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   // Three lightweight 3D cloud bands; coverage and drift follow live local weather.
   const cloudBands = [
     { altitude: 18, size: 1.0, drift: 1.0, color: new Color3(0.76, 0.81, 0.85), nodes: [] as TransformNode[] },
@@ -190,6 +196,17 @@ export function mountPrototype(): () => void {
           mesh.position.set(center.x, height / 2, center.z);
           mesh.material = buildingMat;
           mesh.parent = worldDataRoot;
+          const windowRows = Math.max(1, Math.min(3, Math.floor(height / 1.25)));
+          const windowColumns = Math.max(1, Math.min(3, Math.floor(width / 1.8)));
+          for (let row = 0; row < windowRows; row++) {
+            for (let column = 0; column < windowColumns; column++) {
+              const windowLight = MeshBuilder.CreateBox("osm-city-window-light", { width: 0.22, height: 0.18, depth: 0.035 }, scene);
+              windowLight.position.set(center.x - width * 0.28 + column * 0.55, 0.55 + row * 0.72, center.z - depth / 2 - 0.025);
+              windowLight.material = cityLightMat;
+              windowLight.parent = worldDataRoot;
+              cityLightMeshes.push(windowLight);
+            }
+          }
           buildingCount++;
         } else if (tags.highway && points.length >= 2 && roadCount < 65) {
           const path = points.filter((point,index) => index === 0 || Math.hypot(point.x-points[index-1].x,point.z-points[index-1].z) > 0.4).map(point => new Vector3(point.x,0.11,point.z));
@@ -227,6 +244,22 @@ export function mountPrototype(): () => void {
   const runway = MeshBuilder.CreateBox("runway", { width: 15, height: 0.12, depth: 70 }, scene);
   runway.position.y = 0.08;
   runway.material = runwayMat;
+  for (const x of [-7.1, 7.1]) {
+    for (let z = -31; z <= 31; z += 6) {
+      const lamp = MeshBuilder.CreateSphere("runway-edge-light", { diameter: 0.32, segments: 6 }, scene);
+      lamp.position.set(x, 0.28, z);
+      lamp.material = airportLightMat;
+      lamp.isVisible = false;
+      airportLightMeshes.push(lamp);
+    }
+  }
+  for (const x of [-8, -4, 0, 4, 8]) {
+    const apronLamp = MeshBuilder.CreateSphere("apron-guidance-light", { diameter: 0.24, segments: 6 }, scene);
+    apronLamp.position.set(14 + x, 0.2, 17);
+    apronLamp.material = airportLightMat;
+    apronLamp.isVisible = false;
+    airportLightMeshes.push(apronLamp);
+  }
   for (let z = -29; z <= 29; z += 8) {
     const stripe = MeshBuilder.CreateBox("runway-marking", { width: 0.38, height: 0.03, depth: 4 }, scene);
     stripe.position.set(0, 0.16, z);
@@ -1681,6 +1714,16 @@ export function mountPrototype(): () => void {
     const overcastTint = weatherIsStormy ? new Color3(0.43, 0.49, 0.58) : new Color3(0.68, 0.74, 0.80);
     skyLight.diffuse = Color3.Lerp(overcastTint, daylightTint, Math.max(0.12, daylightBlend) * (1 - cloudDim * 0.55));
     skyLight.groundColor = weatherIsStormy ? new Color3(0.12, 0.15, 0.19) : new Color3(0.24, 0.28, 0.30);
+    const nightLightBlend = Math.max(0, Math.min(1, 1 - daylightBlend));
+    const cityLightsActive = nightLightBlend > 0.18;
+    for (const light of cityLightMeshes) {
+      light.isVisible = cityLightsActive;
+      light.visibility = nightLightBlend;
+    }
+    for (const light of airportLightMeshes) {
+      light.isVisible = cityLightsActive;
+      light.visibility = nightLightBlend;
+    }
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
     for (const band of cloudBands) {
