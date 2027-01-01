@@ -232,15 +232,15 @@ export function mountPrototype(): () => void {
     light.isVisible = false;
     distantCityLightMeshes.push(light);
   }
-  // Three lightweight 3D cloud bands; coverage and drift follow live local weather.
+  // Three lightweight cloud layers: dense low clouds, softer mid clouds and thin high clouds.
   const cloudBands = [
-    { altitude: 18, size: 1.0, drift: 1.0, color: new Color3(0.76, 0.81, 0.85), nodes: [] as TransformNode[] },
-    { altitude: 25, size: 1.35, drift: 0.68, color: new Color3(0.66, 0.72, 0.78), nodes: [] as TransformNode[] },
-    { altitude: 32, size: 1.7, drift: 0.42, color: new Color3(0.57, 0.64, 0.71), nodes: [] as TransformNode[] }
+    { altitude: 16, size: 1.12, drift: 1.0, verticalScale: 0.42, opacity: 0.76, color: new Color3(0.72, 0.78, 0.83), nodes: [] as TransformNode[] },
+    { altitude: 27, size: 1.35, drift: 0.68, verticalScale: 0.28, opacity: 0.58, color: new Color3(0.78, 0.83, 0.88), nodes: [] as TransformNode[] },
+    { altitude: 39, size: 1.72, drift: 0.42, verticalScale: 0.14, opacity: 0.40, color: new Color3(0.88, 0.91, 0.94), nodes: [] as TransformNode[] }
   ];
   cloudBands.forEach((band, bandIndex) => {
     const bandMat = material("live-cloud-band-" + bandIndex, band.color, 1);
-    bandMat.alpha = 0.68;
+    bandMat.alpha = band.opacity;
     bandMat.disableLighting = true;
     for (let i = 0; i < 4; i++) {
       const layer = new TransformNode("live-cloud-band-" + bandIndex + "-cluster-" + i, scene);
@@ -249,7 +249,7 @@ export function mountPrototype(): () => void {
         const puff = MeshBuilder.CreateSphere("live-cloud-puff", { diameter: 8 + j * 2, segments: 7 }, scene);
         puff.parent = layer;
         puff.position.set((j - 1) * 4.2 * band.size, (j % 2) * 0.7, (j % 2) * 1.4);
-        puff.scaling.set(band.size, 0.32 * band.size, band.size * 0.82);
+        puff.scaling.set(band.size, band.verticalScale * band.size, band.size * 0.82);
         puff.material = bandMat;
       }
       band.nodes.push(layer);
