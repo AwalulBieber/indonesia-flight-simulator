@@ -455,6 +455,7 @@ export function mountPrototype(): () => void {
         const shoe = MeshBuilder.CreateBox("npc-shoe", { width: 0.17, height: 0.11, depth: 0.3 }, scene);
         shoe.parent = root; shoe.position.set(side * 0.12, 0.07, -0.06); shoe.material = passengerShoes;
       }
+      root.setEnabled(false);
       passengerRoots.push(root);
       passengerMeshes.push(torso, head, hair);
       boardingTargets.push({ root, x, z: z + 0.12, delay: (row * 3 + seat) * 520 });
@@ -488,12 +489,13 @@ export function mountPrototype(): () => void {
         button.classList.toggle("selected", cabinLightsOn);
       } else if (action === "passengers") {
         passengersVisible = !passengersVisible;
-        passengerMeshes.forEach(mesh => { mesh.isVisible = passengersVisible; });
+        passengerRoots.forEach(root => root.setEnabled(passengersVisible));
         button.textContent = passengersVisible ? "Passengers: On" : "Passengers: Off";
         button.classList.toggle("selected", passengersVisible);
       } else if (action === "boarding") {
         boardingStartedAt = performance.now();
         boardingComplete = false;
+        passengerRoots.forEach(root => root.setEnabled(passengersVisible));
         button.textContent = "Boarding: In progress";
         button.classList.add("selected");
       } else if (action === "door") {
@@ -515,7 +517,7 @@ export function mountPrototype(): () => void {
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
-      passengerMeshes.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && passengersVisible; });
+      passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
       camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;
       camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
       camera.setTarget(preset.target || target);
