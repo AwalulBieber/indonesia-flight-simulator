@@ -25,7 +25,22 @@ export function mountPrototype(): () => void {
     WARR: { name: "Surabaya", latitude: -7.3798, longitude: 112.7870, timezone: "Asia/Jakarta" },
     WADD: { name: "Bali", latitude: -8.7482, longitude: 115.1672, timezone: "Asia/Makassar" },
     WIMM: { name: "Medan", latitude: 3.6422, longitude: 98.8853, timezone: "Asia/Jakarta" },
-    WALL: { name: "Makassar", latitude: -5.0616, longitude: 119.5540, timezone: "Asia/Makassar" }
+    WALL: { name: "Makassar", latitude: -5.0616, longitude: 119.5540, timezone: "Asia/Makassar" },
+    WATT: { name: "Lombok", latitude: -8.7573, longitude: 116.2767, timezone: "Asia/Makassar" },
+    WADL: { name: "Bima", latitude: -8.5396, longitude: 118.6873, timezone: "Asia/Makassar" },
+    WAOO: { name: "Banjarmasin", latitude: -3.4424, longitude: 114.7633, timezone: "Asia/Makassar" },
+    WAHI: { name: "Yogyakarta", latitude: -7.9053, longitude: 110.0574, timezone: "Asia/Jakarta" },
+    WICC: { name: "Bandung", latitude: -6.9006, longitude: 107.5761, timezone: "Asia/Jakarta" },
+    WICM: { name: "Semarang", latitude: -6.9727, longitude: 110.3750, timezone: "Asia/Jakarta" },
+    WIPT: { name: "Padang", latitude: -0.7869, longitude: 100.2806, timezone: "Asia/Jakarta" },
+    WIBB: { name: "Pekanbaru", latitude: 0.4608, longitude: 101.4445, timezone: "Asia/Jakarta" },
+    WIOO: { name: "Pontianak", latitude: -0.1507, longitude: 109.4039, timezone: "Asia/Pontianak" },
+    WALS: { name: "Balikpapan", latitude: -1.2683, longitude: 116.8945, timezone: "Asia/Makassar" },
+    WAMM: { name: "Manado", latitude: 1.5493, longitude: 124.9260, timezone: "Asia/Makassar" },
+    WAMH: { name: "Ternate", latitude: 0.8314, longitude: 127.3815, timezone: "Asia/Makassar" },
+    WAKK: { name: "Jayapura", latitude: -2.5769, longitude: 140.5164, timezone: "Asia/Jayapura" },
+    WABP: { name: "Biak", latitude: -1.1900, longitude: 136.1079, timezone: "Asia/Jayapura" },
+    WASR: { name: "Sorong", latitude: -0.8940, longitude: 131.2870, timezone: "Asia/Jayapura" },
   };
   let weatherAirportCode = "WIII";
   try {
