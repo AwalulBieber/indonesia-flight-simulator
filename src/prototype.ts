@@ -876,11 +876,22 @@ export function mountPrototype(): () => void {
     if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
     if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
     const timeLabel = document.querySelector<HTMLElement>("#flight-time-status");
+    const formatTime = (seconds: number) => Math.floor(seconds / 60) + "m " + String(seconds % 60).padStart(2, "0") + "s";
     if (timeLabel) {
       const elapsed = Math.max(0, Math.floor(flightElapsedSeconds));
       const target = Math.max(0, Math.round(targetGameDurationSeconds));
-      const formatTime = (seconds: number) => Math.floor(seconds / 60) + "m " + String(seconds % 60).padStart(2, "0") + "s";
       timeLabel.textContent = "TIME · " + formatTime(elapsed) + " / EST. " + formatTime(target);
+    }
+    const remainingLabel = document.querySelector<HTMLElement>("#flight-remaining-status");
+    if (remainingLabel) {
+      const remainingDistance = Math.max(0, routeLength - routeDistance);
+      const remainingSeconds = flightThrottle > 0
+        ? Math.ceil(remainingDistance / (routeLength / targetGameDurationSeconds * flightThrottle))
+        : 0;
+      remainingLabel.textContent = flightLanded ? "REMAINING · ARRIVED"
+        : routeDistance >= routeLength ? "REMAINING · LANDING READY"
+        : flightThrottle <= 0 ? "REMAINING · PAUSED"
+        : "REMAINING · " + formatTime(remainingSeconds);
     }
     const resultBanner = document.querySelector<HTMLElement>("#flight-result-banner");
     const resultDestination = document.querySelector<HTMLElement>("#flight-result-destination");
