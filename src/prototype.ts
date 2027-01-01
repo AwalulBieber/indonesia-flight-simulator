@@ -858,8 +858,9 @@ export function mountPrototype(): () => void {
   })();
   const departureCode = String(profileForRoute.flightSetup?.departure || "WIII");
   const arrivalCode = String(profileForRoute.flightSetup?.arrival || "WARR");
-  const routeKey = [departureCode, arrivalCode].sort().join("-");
-  const realFlightMinutes = routeDurationMinutes[routeKey] || 100;
+  const routeKey = departureCode + "-" + arrivalCode;
+  const reverseRouteKey = arrivalCode + "-" + departureCode;
+  const realFlightMinutes = routeDurationMinutes[routeKey] || routeDurationMinutes[reverseRouteKey] || 100;
   const targetGameDurationSeconds = realFlightMinutes * 60 / 4;
   const updateFlightProgress = () => {
     const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
