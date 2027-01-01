@@ -564,6 +564,8 @@ export function mountPrototype(): () => void {
   // Baggage loader and lightweight moving luggage props for the apron scene.
   // Lightweight GPU, fuel truck and passenger stairs ground-service units.
   const groundServiceRoots: TransformNode[] = [];
+  const gpuCableMeshes: Array<ReturnType<typeof MeshBuilder.CreateCylinder>> = [];
+  const fuelHoseMeshes: Array<ReturnType<typeof MeshBuilder.CreateCylinder>> = [];
   const groundServiceRoutes: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
   const groundServiceLabels = ["gpu-cart", "fuel-truck", "passenger-stairs"];
   for (let i = 0; i < 3; i++) {
@@ -580,11 +582,13 @@ export function mountPrototype(): () => void {
     if (i === 0) {
       const cable = MeshBuilder.CreateCylinder("gpu-power-cable", { height: 1.8, diameter: 0.08, tessellation: 8 }, scene);
       cable.parent = root; cable.rotation.x = Math.PI / 2; cable.position.set(0, 0.62, 1.45); cable.material = darkMat;
+      cable.scaling.y = 0.12; gpuCableMeshes.push(cable);
     } else if (i === 1) {
       const tank = MeshBuilder.CreateCylinder("fuel-truck-tank", { height: 1.5, diameter: 0.85, tessellation: 12 }, scene);
       tank.parent = root; tank.rotation.z = Math.PI / 2; tank.position.y = 1.45; tank.material = metalMat;
       const hose = MeshBuilder.CreateCylinder("fuel-hose", { height: 1.2, diameter: 0.07, tessellation: 8 }, scene);
       hose.parent = root; hose.position.set(1.0, 0.85, 0.35); hose.material = darkMat;
+      hose.scaling.y = 0.15; fuelHoseMeshes.push(hose);
     } else {
       const stair = MeshBuilder.CreateBox("passenger-stair-flight", { width: 1.15, height: 1.5, depth: 2.1 }, scene);
       stair.parent = root; stair.position.set(0, 1.15, 1.25); stair.rotation.x = -0.42; stair.material = metalMat;
@@ -768,6 +772,9 @@ export function mountPrototype(): () => void {
         groundServicesStartedAt = -1;
         groundServicesComplete = false;
         groundServiceRoutes.forEach(route => route.root.position.set(route.startX, 0, route.startZ));
+        gpuCableMeshes.forEach(mesh => { mesh.scaling.y = 0.12; });
+        fuelHoseMeshes.forEach(mesh => { mesh.scaling.y = 0.15; });
+        cateringLiftPlatforms.forEach(platform => { platform.position.y = 1.2; });
         groundServiceRoots.forEach(root => root.setEnabled(false));
         const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]');
         if (startButton) { startButton.textContent = "Start ground services"; startButton.classList.remove("selected"); }
@@ -866,12 +873,21 @@ export function mountPrototype(): () => void {
         route.root.position.x = route.startX + (route.endX - route.startX) * eased;
         route.root.position.z = route.startZ + (route.endZ - route.startZ) * eased;
       }
-      if (allArrived) {
+      // Connect the GPU lead and fuel hose only after the vehicles have reached their parked positions.
+      const serviceConnect = Math.max(0, Math.min(1, (elapsed - 6100) / 1700));
+      gpuCableMeshes.forEach(mesh => { mesh.scaling.y = 0.12 + serviceConnect * 0.88; });
+      fuelHoseMeshes.forEach(mesh => { mesh.scaling.y = 0.15 + serviceConnect * 0.85; });
+      cateringLiftPlatforms.forEach(platform => {
+        const lift = Math.max(0, Math.min(1, (elapsed - 6500) / 3000));
+        const easedLift = lift * lift * (3 - 2 * lift);
+        platform.position.y = 1.2 + easedLift * 0.85;
+      });
+      if (allArrived && serviceConnect >= 1) {
         groundServicesComplete = true;
         const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]');
         if (startButton) startButton.textContent = "Ground services: Positioned";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
-        if (flowStatus) flowStatus.textContent = "GPU connected · fuel truck positioned · passenger stairs ready · simulation only";
+        if (flowStatus) flowStatus.textContent = "GPU connected · fuel hose connected · catering lift raised · passenger stairs ready · simulation only";
       }
     }
     if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
