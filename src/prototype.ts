@@ -118,6 +118,9 @@ export function mountPrototype(): () => void {
   };
   const groundMat = material("ground-material", new Color3(0.10, 0.20, 0.19));
   const runwayMat = material("runway-material", new Color3(0.10, 0.12, 0.15));
+  runwayMat.specularColor = new Color3(0.12, 0.14, 0.17);
+  runwayMat.specularPower = 12;
+  let runwayWetness = 0;
   const markingMat = material("marking-material", new Color3(0.82, 0.86, 0.88));
   const bodyMat = material("aircraft-white", new Color3(0.82, 0.87, 0.91), 0.35);
   const accentMat = material("aircraft-teal", new Color3(0.05, 0.53, 0.60), 0.4);
@@ -1755,6 +1758,10 @@ export function mountPrototype(): () => void {
     const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
     const weatherIsStormy = worldWeatherCode >= 95;
     const cloudCoverage = weatherIsFoggy ? Math.max(worldCloudCover, 70) : weatherIsWet ? Math.max(worldCloudCover, 78) : worldCloudCover;
+    const targetRunwayWetness = weatherIsWet ? (weatherIsStormy ? 0.9 : 0.65) : weatherIsFoggy ? 0.18 : 0;
+    runwayWetness += (targetRunwayWetness - runwayWetness) * Math.min(1, delta * 0.22);
+    runwayMat.specularColor = new Color3(0.12, 0.14, 0.17).add(new Color3(0.52, 0.56, 0.62).scale(runwayWetness));
+    runwayMat.specularPower = 12 + runwayWetness * 68;
     const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
     const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
     const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
