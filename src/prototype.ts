@@ -601,12 +601,17 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cockpitLookTarget = cockpitTarget.add(new Vector3(0, 0, -1.75));
   let cockpitModelRoot: TransformNode | null = null;
   let cockpitModelContainer: TransformNode | null = null;
-  let activeCameraPreset = "cockpit";
+  let activeCameraPreset = "orbit";
+  let pendingCockpitEntry = !startWithCinematic;
   const cockpitThrottlePivots: TransformNode[] = [];
   let parkingBrakeSet = true;
   let cockpitModelStatus: "loading" | "ready" | "failed" = "loading";
 
-  const A320_MODEL_BASE = "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/";
+  // Prefer jsDelivr and retry GitHub raw if the CDN is unavailable.
+  const A320_MODEL_BASES = [
+    "https://cdn.jsdelivr.net/gh/Vaatsal-source/FlightSimulator@2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/",
+    "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/"
+  ];
   const A320_EYE = new Vector3(-0.45, 0.69, 2.6);
   const cockpitModelBasePosition = new Vector3(cockpitTarget.x - A320_EYE.x, cockpitTarget.y - A320_EYE.y, cockpitTarget.z - A320_EYE.z);
   const A320_HOTSPOTS: Array<{ label: string; point: [number, number, number]; radius: number }> = [
@@ -667,26 +672,32 @@ export function mountPrototype(startWithCinematic = false): () => void {
 
   const cockpitStatusElement = document.querySelector<HTMLElement>("#cockpit-system-status");
   if (cockpitStatusElement) cockpitStatusElement.textContent = "LOADING A320 COCKPIT · 0%";
-  void SceneLoader.ImportMeshAsync(
-    "",
-    A320_MODEL_BASE,
-    "cockpit-airliner.glb",
-    scene,
-    (event) => {
-      if (!cockpitStatusElement) return;
-      const progress = event.lengthComputable && event.total > 0 ? Math.round(event.loaded / event.total * 100) : null;
-      cockpitStatusElement.textContent = progress === null ? "LOADING A320 COCKPIT…" : "LOADING A320 COCKPIT · " + progress + "%";
+  const loadA320Cockpit = async () => {
+    let lastError: unknown = new Error("No A320 model source responded");
+    for (const baseUrl of A320_MODEL_BASES) {
+      try {
+        return await SceneLoader.ImportMeshAsync("", baseUrl, "cockpit-airliner.glb", scene, (event) => {
+          if (!cockpitStatusElement) return;
+          const progress = event.lengthComputable && event.total > 0 ? Math.round(event.loaded / event.total * 100) : null;
+          cockpitStatusElement.textContent = progress === null ? "LOADING A320 COCKPIT…" : "LOADING A320 COCKPIT · " + progress + "%";
+        });
+      } catch (error) {
+        lastError = error;
+        console.warn("A320 model source failed; trying next source", baseUrl, error);
+      }
     }
-  ).then((loaded) => {
+    throw lastError;
+  };
+
+  void loadA320Cockpit().then((loaded) => {
     const container = new TransformNode("a320-cockpit-container", scene);
     const gltfRoot = loaded.meshes.find(mesh => mesh.name === "__root__") || loaded.meshes[0];
+    if (!gltfRoot) throw new Error("A320 GLB contains no root mesh");
     for (const mesh of loaded.meshes) {
       if (!mesh.parent) mesh.parent = container;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
     }
-    if (!gltfRoot) throw new Error("A320 GLB contains no root mesh");
-    // Hotspots and live screens inherit the glTF root's handedness conversion.
     cockpitModelRoot = gltfRoot as TransformNode;
     for (const [index, name] of ["thrust-left", "thrust-right"].entries()) {
       const lever = loaded.meshes.find(mesh => mesh.name === name);
@@ -701,13 +712,10 @@ export function mountPrototype(startWithCinematic = false): () => void {
       cockpitThrottlePivots.push(pivot);
     }
     container.position.copyFrom(cockpitModelBasePosition);
-    container.setEnabled(activeCameraPreset === "cockpit");
+    container.setEnabled(false);
     cockpitModelContainer = container;
     for (const hotspot of A320_HOTSPOTS) {
-      const hit = MeshBuilder.CreateSphere("a320-hit-" + hotspot.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), {
-        diameter: hotspot.radius * 2,
-        segments: 8
-      }, scene);
+      const hit = MeshBuilder.CreateSphere("a320-hit-" + hotspot.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), { diameter: hotspot.radius * 2, segments: 8 }, scene);
       hit.position.set(...hotspot.point);
       hit.parent = cockpitModelRoot;
       hit.isPickable = true;
@@ -724,12 +732,31 @@ export function mountPrototype(startWithCinematic = false): () => void {
     addA320Screen("first-officer-nd", [0.258, 0.426, 1.748], [0.437, 0.426, 1.748], [0.258, 0.269, 1.794]);
     addA320Screen("first-officer-pfd", [0.452, 0.426, 1.748], [0.634, 0.426, 1.748], [0.452, 0.269, 1.794]);
     cockpitModelStatus = "ready";
+    exteriorMeshes.forEach(mesh => { mesh.isVisible = false; });
+    activeCameraPreset = "cockpit";
+    cockpitModelContainer.setEnabled(true);
+    camera.alpha = Math.PI / 2;
+    camera.beta = Math.PI / 2.12;
+    camera.radius = 1.75;
+    camera.setTarget(cockpitLookTarget);
+    if (pendingCockpitEntry) {
+      pendingCockpitEntry = false;
+      document.querySelector<HTMLButtonElement>('[data-camera="cockpit"]')?.click();
+    }
     refreshCockpitSystems();
   }).catch((error) => {
     cockpitModelStatus = "failed";
+    activeCameraPreset = "orbit";
+    cockpitModelContainer?.setEnabled(false);
+    exteriorMeshes.forEach(mesh => { mesh.isVisible = true; });
+    scene.meshes.filter(mesh => /^(main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name)).forEach(mesh => { mesh.isVisible = true; });
+    camera.alpha = -Math.PI / 2.5;
+    camera.beta = Math.PI / 3.1;
+    camera.radius = 42;
+    camera.setTarget(target);
     const status = document.querySelector<HTMLElement>("#cockpit-system-status");
-    if (status) status.textContent = "A320 COCKPIT MODEL FAILED · CHECK CONNECTION";
-    console.warn("A320 cockpit model failed to load", error);
+    if (status) status.textContent = "A320 MODEL UNAVAILABLE · EXTERIOR VIEW ACTIVE";
+    console.warn("A320 cockpit model failed to load from both sources", error);
   });
 
   // Passenger cabin blockout: lightweight seats, aisle, sidewalls and overhead bins.
@@ -1071,10 +1098,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
     terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
-  camera.alpha = Math.PI / 2;
-  camera.beta = presets.cockpit.beta;
-  camera.radius = presets.cockpit.radius;
-  camera.setTarget(cockpitLookTarget);
+  // Keep the aircraft exterior visible until the cockpit asset has loaded.
   const flightVisualParts = scene.meshes.filter(mesh => /^(fuselage|nose-cone|main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|cockpit-windshield|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name));
   const flightOriginalPositions = flightVisualParts.map(mesh => mesh.position.clone());
   const flightOffset = Vector3.Zero();
@@ -1740,7 +1764,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     handlers.push(() => button.removeEventListener("click", handler));
   });
 
-  if (!startWithCinematic) document.querySelector<HTMLButtonElement>('[data-camera="cockpit"]')?.click();
+  // Enter the cockpit automatically when the A320 model is ready.
 
   let cinematicObserver: ReturnType<typeof scene.onBeforeRenderObservable.add> | undefined;
   const beginAirportCinematic = () => {
