@@ -35,6 +35,7 @@ export function mountPrototype(): () => void {
   const weatherLocation = airportWorldLocations[weatherAirportCode] || airportWorldLocations.WIII;
   let worldWeatherCode = -1;
   let worldWindSpeed = 0;
+  let worldWindDirection = 0;
   let worldCloudCover = 0;
   let daylightBlend = 0;
   let twilightBlend = 0;
@@ -94,6 +95,7 @@ export function mountPrototype(): () => void {
       const windElement = document.querySelector<HTMLElement>("#world-wind");
       if (windElement) windElement.textContent = "WIND · " + Math.round(worldWindSpeed) + " KM/H";
       const windDirection = typeof current.wind_direction_10m === "number" ? current.wind_direction_10m : null;
+      if (windDirection !== null) worldWindDirection = windDirection;
       const windDirectionElement = document.querySelector<HTMLElement>("#world-wind-direction");
       const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
       if (windDirectionElement) {
@@ -110,6 +112,7 @@ export function mountPrototype(): () => void {
       if (cloudElement) cloudElement.textContent = "CLOUD · --";
       if (temperatureElement) temperatureElement.textContent = "--°C";
       worldWindSpeed = 0;
+      worldWindDirection = 0;
       worldCloudCover = 0;
       turbulenceStrength = 0;
       const windElement = document.querySelector<HTMLElement>("#world-wind");
@@ -1895,8 +1898,14 @@ export function mountPrototype(): () => void {
       for (const cloud of band.nodes) {
         cloud.setEnabled(cloudIndex < visibleClusters);
         cloud.scaling.setAll(cloudScale);
-        cloud.position.x += delta * (0.12 + worldWindSpeed * 0.009) * band.drift;
+        const windRadians = worldWindDirection * Math.PI / 180;
+        const cloudDrift = delta * (0.12 + worldWindSpeed * 0.009) * band.drift;
+        cloud.position.x += Math.sin(windRadians) * cloudDrift;
+        cloud.position.z -= Math.cos(windRadians) * cloudDrift;
         if (cloud.position.x > 54) cloud.position.x = -54;
+        if (cloud.position.x < -54) cloud.position.x = 54;
+        if (cloud.position.z > 58) cloud.position.z = -58;
+        if (cloud.position.z < -58) cloud.position.z = 58;
         cloudIndex++;
       }
     }
