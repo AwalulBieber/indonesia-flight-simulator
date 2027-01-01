@@ -102,6 +102,34 @@ export function mountPrototype(): () => void {
   const roadMat = material("osm-road-material", new Color3(0.20, 0.24, 0.27), 0.95);
   const vegetationMat = material("osm-vegetation-material", new Color3(0.10, 0.31, 0.19), 1);
   const waterMat = material("osm-water-material", new Color3(0.06, 0.29, 0.43), 0.4);
+  // Lightweight live-weather visuals: cloud clusters and rain streaks are driven by the latest weather API response.
+  const cloudMat = material("live-weather-cloud", new Color3(0.72, 0.77, 0.81), 0.95);
+  cloudMat.alpha = 0.72;
+  cloudMat.disableLighting = true;
+  const cloudLayers: TransformNode[] = [];
+  for (let i = 0; i < 7; i++) {
+    const layer = new TransformNode("live-cloud-layer-" + i, scene);
+    layer.position.set(-38 + (i % 4) * 25, 17 + (i % 3) * 2, -35 + Math.floor(i / 4) * 48);
+    for (let j = 0; j < 3; j++) {
+      const puff = MeshBuilder.CreateSphere("live-cloud-puff", { diameter: 9 + j * 2, segments: 8 }, scene);
+      puff.parent = layer;
+      puff.position.set((j - 1) * 4.2, (j % 2) * 0.8, (j % 2) * 1.5);
+      puff.scaling.y = 0.34;
+      puff.material = cloudMat;
+    }
+    cloudLayers.push(layer);
+  }
+  const rainMat = material("live-rain-streak", new Color3(0.55, 0.72, 0.86), 0.25);
+  rainMat.disableLighting = true;
+  rainMat.alpha = 0.55;
+  const rainDrops = Array.from({ length: 42 }, (_, i) => {
+    const drop = MeshBuilder.CreateCylinder("live-rain-streak", { height: 0.8, diameter: 0.025, tessellation: 5 }, scene);
+    drop.position.set(-24 + (i % 7) * 8, 7 + (i % 6) * 2, -22 + Math.floor(i / 7) * 7);
+    drop.rotation.z = 0.16;
+    drop.material = rainMat;
+    drop.isVisible = false;
+    return drop;
+  });
   const worldCenter = { lat: -6.1256, lon: 106.6559 };
   const toScene = (lat: number, lon: number) => ({
     x: (lon - worldCenter.lon) * 111320 * Math.cos(worldCenter.lat * Math.PI / 180) * 0.1,
@@ -1601,6 +1629,27 @@ export function mountPrototype(): () => void {
         activeGameFailure = gameFailureTypes[Math.floor(Math.random() * gameFailureTypes.length)];
         updateGameFailureAlert();
         flightStatus(activeGameFailure.title + " · game event");
+      }
+    }
+    const weatherIsCloudy = worldWeatherCode >= 1 && worldWeatherCode <= 3;
+    const weatherIsFoggy = worldWeatherCode >= 45 && worldWeatherCode <= 48;
+    const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
+    const weatherIsStormy = worldWeatherCode >= 95;
+    const weatherHasClouds = weatherIsCloudy || weatherIsFoggy || weatherIsWet;
+    for (const cloud of cloudLayers) {
+      cloud.setEnabled(weatherHasClouds);
+      cloud.position.x += delta * (0.18 + worldWindSpeed * 0.012);
+      if (cloud.position.x > 52) cloud.position.x = -52;
+    }
+    for (const drop of rainDrops) {
+      drop.isVisible = weatherIsWet;
+      if (weatherIsWet) {
+        drop.position.y -= delta * (weatherIsStormy ? 19 : 12);
+        drop.position.x -= delta * worldWindSpeed * 0.012;
+        if (drop.position.y < 1.5) {
+          drop.position.y = 16 + Math.random() * 4;
+          drop.position.x = -25 + Math.random() * 50;
+        }
       }
     }
     if (flightActive && flightThrottle > 0) {
