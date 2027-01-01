@@ -37,6 +37,7 @@ export function mountPrototype(): () => void {
   let worldWindSpeed = 0;
   let worldWindDirection = 0;
   let worldCloudCover = 0;
+  let worldRainRate = 0;
   let daylightBlend = 0;
   let twilightBlend = 0;
   let turbulenceStrength = 0;
@@ -77,15 +78,16 @@ export function mountPrototype(): () => void {
   const refreshWorldWeather = async () => {
     if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
     try {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&timezone=auto";
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,rain,showers&timezone=auto";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number; wind_direction_10m?: number; cloud_cover?: number } };
+      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number; wind_direction_10m?: number; cloud_cover?: number; precipitation?: number; rain?: number; showers?: number } };
       const current = data.current;
       if (!current || typeof current.weather_code !== "number") throw new Error("Weather data unavailable");
       worldWeatherCode = current.weather_code;
       worldWindSpeed = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : 0;
       worldCloudCover = typeof current.cloud_cover === "number" ? Math.max(0, Math.min(100, current.cloud_cover)) : (current.weather_code === 0 ? 5 : 55);
+      worldRainRate = Math.max(0, current.precipitation || 0, current.rain || 0, current.showers || 0);
       const label = weatherLabel(worldWeatherCode);
       turbulenceStrength = label === "THUNDERSTORM" ? 5 : worldWindSpeed >= 35 ? 4 : label === "RAIN" || label === "SHOWERS" || worldWindSpeed >= 20 ? 2.5 : worldWindSpeed >= 12 ? 1 : 0;
       if (weatherElement) weatherElement.textContent = "WEATHER · " + label;
@@ -114,6 +116,7 @@ export function mountPrototype(): () => void {
       worldWindSpeed = 0;
       worldWindDirection = 0;
       worldCloudCover = 0;
+      worldRainRate = 0;
       turbulenceStrength = 0;
       const windElement = document.querySelector<HTMLElement>("#world-wind");
       if (windElement) windElement.textContent = "WIND · --";
@@ -1815,7 +1818,8 @@ export function mountPrototype(): () => void {
     const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
     const weatherIsStormy = worldWeatherCode >= 95;
     const cloudCoverage = weatherIsFoggy ? Math.max(worldCloudCover, 70) : weatherIsWet ? Math.max(worldCloudCover, 78) : worldCloudCover;
-    const targetRunwayWetness = weatherIsWet ? (weatherIsStormy ? 0.9 : 0.65) : weatherIsFoggy ? 0.18 : 0;
+    const rainIntensity = weatherIsWet ? Math.max(worldRainRate > 0 ? Math.min(1, worldRainRate / 12) : 0.22, weatherIsStormy ? 0.78 : 0.12) : 0;
+    const targetRunwayWetness = weatherIsWet ? Math.min(0.96, 0.22 + rainIntensity * 0.72) : weatherIsFoggy ? 0.18 : 0;
     runwayWetness += (targetRunwayWetness - runwayWetness) * Math.min(1, delta * 0.22);
     runwayMat.specularColor = new Color3(0.12, 0.14, 0.17).add(new Color3(0.52, 0.56, 0.62).scale(runwayWetness));
     runwayMat.specularPower = 12 + runwayWetness * 68;
@@ -1925,15 +1929,24 @@ export function mountPrototype(): () => void {
         cloudIndex++;
       }
     }
-    for (const drop of rainDrops) {
-      drop.isVisible = weatherIsWet;
-      if (weatherIsWet) {
-        drop.rotation.z = 0.16 + Math.min(0.42, worldWindSpeed * 0.006);
-        drop.position.y -= delta * (weatherIsStormy ? 19 : 12);
-        drop.position.x -= delta * (0.8 + worldWindSpeed * 0.012);
-        if (drop.position.y < 1.5 || drop.position.x < -30) {
+    const activeRainDrops = Math.round(rainDrops.length * rainIntensity);
+    rainMat.alpha = 0.18 + rainIntensity * 0.58;
+    const windRadians = (worldWindDirection + 180) * Math.PI / 180;
+    for (let index = 0; index < rainDrops.length; index++) {
+      const drop = rainDrops[index];
+      const active = weatherIsWet && index < activeRainDrops;
+      drop.isVisible = active;
+      if (active) {
+        const fallSpeed = 8 + rainIntensity * 13;
+        const windDrift = worldWindSpeed * 0.012;
+        drop.rotation.z = 0.08 + Math.min(0.48, windDrift);
+        drop.position.y -= delta * fallSpeed;
+        drop.position.x += Math.sin(windRadians) * delta * windDrift * 8;
+        drop.position.z -= Math.cos(windRadians) * delta * windDrift * 8;
+        if (drop.position.y < 1.5) {
           drop.position.y = 16 + Math.random() * 4;
-          drop.position.x = 22 + Math.random() * 8;
+          drop.position.x = -28 + Math.random() * 56;
+          drop.position.z = -28 + Math.random() * 56;
         }
       }
     }
