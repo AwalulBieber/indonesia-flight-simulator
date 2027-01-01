@@ -598,6 +598,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const instrumentScreens: Array<{ screen: Mesh; texture: DynamicTexture }> = [];
   const cockpitTarget = new Vector3(3.4, 2.62, 0.88);
   let cockpitModelRoot: TransformNode | null = null;
+  const cockpitThrottlePivots: TransformNode[] = [];
   let parkingBrakeSet = true;
 
   const A320_MODEL_BASE = "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/";
@@ -656,6 +657,18 @@ export function mountPrototype(startWithCinematic = false): () => void {
       if (!mesh.parent) mesh.parent = root;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
+    }
+    for (const [index, name] of ["thrust-left", "thrust-right"].entries()) {
+      const lever = loaded.meshes.find(mesh => mesh.name === name);
+      if (!lever) continue;
+      const parent = lever.parent || root;
+      const pivot = new TransformNode("a320-" + name + "-pivot", scene);
+      pivot.parent = parent;
+      pivot.position.set(index === 0 ? -0.09 : 0.091, -0.4, 2.3);
+      const originalPosition = lever.position.clone();
+      lever.parent = pivot;
+      lever.position.copyFrom(originalPosition.subtract(pivot.position));
+      cockpitThrottlePivots.push(pivot);
     }
     root.position.set(cockpitTarget.x - A320_EYE.x, cockpitTarget.y - A320_EYE.y, cockpitTarget.z - A320_EYE.z);
     cockpitModelRoot = root;
@@ -1933,6 +1946,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
     const flightNow = performance.now();
     const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
     previousFlightFrame = flightNow;
+    const throttleLeverAngle = -0.3 * flightThrottle;
+    cockpitThrottlePivots.forEach(pivot => { pivot.rotation.x += (throttleLeverAngle - pivot.rotation.x) * Math.min(1, delta * 12); });
     if (flightActive) {
       flightElapsedSeconds += delta;
       updateFlightProgress();
