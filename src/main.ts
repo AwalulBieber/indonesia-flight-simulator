@@ -1,7 +1,7 @@
 import "./style.css";
 import { renderMultiplayer, mountMultiplayer } from "./multiplayer";
 
-type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype" | "flightlog" | "profile";
+type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "cinematic" | "prototype" | "flightlog" | "profile";
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
@@ -215,15 +215,15 @@ function pilotProfile() {
 
 
 
-const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer:renderMultiplayer, prototype, flightlog, profile:pilotProfile};
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer:renderMultiplayer, cinematic:() => `<section class="cinematic-route" aria-label="Flight cinematic"></section>`, prototype, flightlog, profile:pilotProfile};
 let stopPrototype: (() => void) | undefined;
 function setSection(section: Section, startFlight = false) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "cinematic" ? "FLIGHT CINEMATIC" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
   stopPrototype?.();
   stopPrototype = undefined;
-  document.querySelector<HTMLElement>("#app-shell")?.classList.toggle("game-active", section === "prototype");
+  document.querySelector<HTMLElement>("#app-shell")?.classList.toggle("game-active", section === "prototype" || section === "cinematic");
   page!.innerHTML = renderers[section]();
   if (section === "academy") {
     let role: "pilot" | "atc" = "pilot"; let step = 0; let micChecked = false;
@@ -242,6 +242,9 @@ function setSection(section: Section, startFlight = false) {
     document.querySelector<HTMLElement>("#academy-answers")?.addEventListener("click", event => { const target = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-answer]"); if (!target || !result) return; if (target.dataset.answer !== "0") { result.textContent = "Belum tepat. Beri giliran bicara kepada pemain lain."; return; } if (!micChecked) { result.textContent = "Jawaban benar. Tes mikrofon wajib dilakukan sebelum lulus."; return; } let cert: Record<string, unknown> = {}; try { cert = JSON.parse(localStorage.getItem("ifs-academy-cert-v1") || "{}"); } catch { cert = {}; } cert[role] = true; localStorage.setItem("ifs-academy-cert-v1", JSON.stringify(cert)); result.textContent = "LULUS! Sertifikat latihan " + (role === "pilot" ? "Pilot" : "ATC") + " tersimpan di perangkat ini."; document.querySelectorAll<HTMLButtonElement>("#academy-answers button").forEach(button => button.disabled = true); });
   }
   if (section === "multiplayer") mountMultiplayer();
+  if (section === "cinematic") {
+    playFlightCinematic(() => setSection("prototype"));
+  }
   if (section === "prototype") {
     document.querySelector<HTMLElement>("#app-shell")?.classList.add("game-active");
     import("./prototype").then(module => { if(document.querySelector("#sim-canvas")) stopPrototype=module.mountPrototype(startFlight); });
@@ -407,7 +410,7 @@ function setSection(section: Section, startFlight = false) {
     picker.querySelector("#close-picker")?.addEventListener("click",close);picker.addEventListener("click",e=>{if(e.target===picker)close()});
     picker.querySelector("#picker-options")?.addEventListener("click",e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-choice]");if(!button)return;const select=kind==="departure"?departure:kind==="arrival"?arrival:aircraft;select.value=button.dataset.choice||select.value;select.dispatchEvent(new Event("change",{bubbles:true}));const target=kind==="departure"?fromButton:kind==="arrival"?toButton:planeButton;target.querySelector("strong")!.textContent=select.options[select.selectedIndex].text;close()});
     const start=document.querySelector<HTMLButtonElement>("#start-briefed-flight");if(start){start.disabled=false;start.textContent="START FLIGHT ✈"}
-    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("prototype",true)});
+    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("cinematic")});
   }
 
 }
@@ -420,7 +423,7 @@ function playFlightCinematic(onComplete: () => void) {
   overlay.setAttribute("aria-label", "Airport cinematic");
   overlay.innerHTML = "<div class='cinema-frame'><div class='cinema-sky'></div><div class='cinema-terminal'><div class='terminal-glass'></div><div class='terminal-roof'></div><div class='terminal-lights'></div></div><div class='cinema-apron'></div><div class='cinema-plane'><span class='cinema-wing'></span><span class='cinema-fuselage'></span><span class='cinema-tail'></span></div><div class='cinema-people people-a'><i></i><i></i><i></i><i></i></div><div class='cinema-people people-b'><i></i><i></i><i></i></div><div class='cinema-service-vehicle'><span></span></div><div class='cinema-copy'><small>INDONESIA FLIGHT SIMULATOR · FLIGHT PREPARATION</small><strong id='cinema-caption'>AIRPORT IN MOTION</strong><span id='cinema-subcaption'>Aktivitas terminal dan area apron</span></div><div class='cinema-progress'><i></i></div><button class='cinema-skip' type='button'>SKIP CINEMATIC ↗</button><div class='cinema-timecode'>FLIGHT SEQUENCE · 01</div></div>";
   document.body.appendChild(overlay);
-  const captions = [["AIRPORT IN MOTION","Aktivitas terminal dan area apron"],["GROUND OPERATIONS","Kru dan kendaraan layanan bersiap"],["AIRCRAFT READY","Pesawat virtual memasuki sequence"],["ENTERING FLIGHT DECK","Beralih ke tampilan cockpit"]];
+  const captions = [["TERMINAL ACTIVITY","Passengers and airport staff move through the terminal"],["BOARDING ANNOUNCEMENT","Passengers begin making their way to the gate"],["CABIN CREW READY","Cabin crew prepare for passenger boarding"],["AIRCRAFT EXTERIOR","Final exterior view before entering the flight deck"]];
   let finished = false;
   let step = 0;
   const finish = () => {
@@ -439,8 +442,8 @@ function playFlightCinematic(onComplete: () => void) {
     if (caption) caption.textContent = captions[step][0];
     if (subcaption) subcaption.textContent = captions[step][1];
     overlay.querySelector(".cinema-frame")?.setAttribute("data-scene", String(step + 1));
-  }, 2400);
-  const timeout = window.setTimeout(finish, 10500);
+  }, 3750);
+  const timeout = window.setTimeout(finish, 15000);
   overlay.querySelector<HTMLButtonElement>(".cinema-skip")?.addEventListener("click", finish);
 }
 
