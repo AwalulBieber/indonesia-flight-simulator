@@ -852,6 +852,13 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset baggage";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Baggage loading reset · simulation only";
+      } else if (action === "render-performance" || action === "render-balanced" || action === "render-quality") {
+        const scale = action === "render-performance" ? 1.5 : action === "render-quality" ? 1 : 1.2;
+        engine.setHardwareScalingLevel(scale);
+        document.querySelectorAll<HTMLButtonElement>("[data-cabin-action^='render-']").forEach(item => item.classList.toggle("selected", item === button));
+        const labels: Record<string, string> = { "render-performance": "Performance", "render-balanced": "Balanced", "render-quality": "Quality" };
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Graphics preset: " + labels[action] + " · render scale adjusted · simulation only";
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
