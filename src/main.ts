@@ -56,7 +56,7 @@ function flightPlanner() {
     <label>Arrival airport<select id="arrival"><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
     <label>Aircraft family<select id="aircraft"><option>Airbus A320 family · planned</option><option>Boeing 737 family · planned</option><option>Airbus A330 family · planned</option><option>Boeing 777 family · planned</option></select></label>
     <button class="primary-button" type="submit">Prepare flight briefing <span>↗</span></button></form><p class="form-hint">Briefing game dibuat dari pilihan lokal; tidak memakai data operasional dunia nyata.</p></article>
-    <aside class="panel route-preview"><div class="eyebrow">FLIGHT BRIEFING</div><div class="briefing-summary"><div class="briefing-route"><span id="briefing-from-code">WIII</span><b>→</b><span id="briefing-to-code">WARR</span></div><div class="briefing-aircraft" id="briefing-aircraft">AIRBUS A320 FAMILY</div><div class="briefing-grid"><div><small>GAME WEATHER</small><strong id="briefing-weather">Clear</strong></div><div><small>WORLD TIME</small><strong id="briefing-time">Day</strong></div><div><small>ROUTE LENGTH</small><strong id="briefing-distance">3 waypoints</strong></div><div><small>MISSION</small><strong>Free flight</strong></div></div></div><div class="eyebrow briefing-subhead">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then save a local draft.</div></aside></section>`;
+    <aside class="panel route-preview"><div class="eyebrow">FLIGHT BRIEFING</div><div class="briefing-summary"><div class="briefing-route"><span id="briefing-from-code">WIII</span><b>→</b><span id="briefing-to-code">WARR</span></div><div class="briefing-aircraft" id="briefing-aircraft">AIRBUS A320 FAMILY</div><div class="briefing-grid"><div><small>GAME WEATHER</small><strong id="briefing-weather">Clear</strong></div><div><small>WORLD TIME</small><strong id="briefing-time">Day</strong></div><div><small>ROUTE LENGTH</small><strong id="briefing-distance">3 waypoints</strong></div><div><small>MISSION</small><strong>Free flight</strong></div></div></div><div class="eyebrow briefing-subhead">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then prepare your briefing.</div><button class="primary-button" id="start-briefed-flight" type="button" disabled>Start flight <span>✈</span></button></aside></section>`;
 }
 
 function hangar() {
@@ -81,7 +81,7 @@ function multiplayer() {
 
 const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype};
 let stopPrototype: (() => void) | undefined;
-function setSection(section: Section) {
+function setSection(section: Section, startFlight = false) {
   const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
@@ -89,7 +89,12 @@ function setSection(section: Section) {
   stopPrototype = undefined;
   page.innerHTML = renderers[section]();
   if (section === "prototype") {
-    import("./prototype").then(module => { if (document.querySelector("#sim-canvas")) stopPrototype = module.mountPrototype(); });
+    import("./prototype").then(module => {
+      if (document.querySelector("#sim-canvas")) {
+        stopPrototype = module.mountPrototype();
+        if (startFlight) window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]')?.click(), 80);
+      }
+    });
   }
   document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.section === section));
   document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
@@ -130,8 +135,15 @@ function setSection(section: Section) {
       setText("#briefing-time", time);
       setText("#briefing-distance", "Direct route");
       if (status) status.textContent = "Flight briefing ready: " + departure?.value + " → " + arrival?.value + ". Game scenario only.";
+      const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
+      if (startButton) startButton.disabled = false;
     });
   }
+  document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
+    const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
+    if (startButton?.disabled) return;
+    setSection("prototype", true);
+  });
 }
 setSection("overview");
 document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.addEventListener("click", () => setSection(el.dataset.section as Section)));
