@@ -52,9 +52,12 @@ function savedPilotName() {
 
 function currentPlayer(): RoomPlayer {
   const name = document.querySelector<HTMLInputElement>("#mp-name")?.value.trim().slice(0, 24) || savedPilotName();
-  const role = (document.querySelector<HTMLSelectElement>("#mp-role")?.value || "Pilot") as PlayerRole;
-  const status = (document.querySelector<HTMLSelectElement>("#mp-status")?.value || "Ready") as PlayerStatus;
-  const airport = document.querySelector<HTMLSelectElement>("#mp-airport")?.value || "WIII";
+  const activeRoom = document.querySelector<HTMLElement>("#mp-active-room");
+  const inRoom = Boolean(activeRoom && !activeRoom.hidden);
+  const scope = inRoom ? "#mp-active-room" : "#mp-lobby";
+  const role = (document.querySelector<HTMLSelectElement>(scope + " #mp-role")?.value || "Pilot") as PlayerRole;
+  const status = (document.querySelector<HTMLSelectElement>(scope + " #mp-status")?.value || "Ready") as PlayerStatus;
+  const airport = document.querySelector<HTMLSelectElement>(scope + " #mp-airport")?.value || "WIII";
   return { playerId, name, role, status, airport, joinedAt: Date.now() };
 }
 
@@ -109,12 +112,19 @@ function updatePresence() {
 }
 
 async function connectToRoom(code: string) {
+  const draftPlayer = currentPlayer();
   if (roomChannel) await supabase.removeChannel(roomChannel);
   roomCode = code;
   connectionStatus = "Menghubungkan...";
   roomPlayers = [];
   roomMessages = [];
   updateRoomView();
+  const activeRole = document.querySelector<HTMLSelectElement>("#mp-active-room #mp-role");
+  const activeAirport = document.querySelector<HTMLSelectElement>("#mp-active-room #mp-airport");
+  const activeStatus = document.querySelector<HTMLSelectElement>("#mp-active-room #mp-status");
+  if (activeRole) activeRole.value = draftPlayer.role;
+  if (activeAirport) activeAirport.value = draftPlayer.airport;
+  if (activeStatus) activeStatus.value = draftPlayer.status;
 
   const channel = supabase.channel(`ifs-room:${code}`, {
     config: {
