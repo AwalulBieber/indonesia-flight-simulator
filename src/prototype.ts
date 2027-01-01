@@ -599,6 +599,8 @@ export function mountPrototype(): () => void {
   }
   let groundServicesStartedAt = -1;
   let groundServicesComplete = false;
+  let stairsBoardingStartedAt = -1;
+  let stairsBoardingComplete = false;
   const baggageLoader = new TransformNode("baggage-loader-root", scene);
   baggageLoader.position.set(10.2, 0, 10.8);
   baggageLoader.setEnabled(false);
@@ -714,6 +716,24 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset apron";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Apron activity reset · simulation only";
+      } else if (action === "stairs-boarding") {
+        document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
+        stairsBoardingStartedAt = performance.now();
+        stairsBoardingComplete = false;
+        terminalTargets.forEach(passenger => { passenger.root.position.set(passenger.gateX, 0.2, passenger.gateZ); passenger.root.setEnabled(true); });
+        button.textContent = "Stairs: Boarding";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passengers walking to mobile stairs · simulation only";
+      } else if (action === "reset-stairs-boarding") {
+        stairsBoardingStartedAt = -1;
+        stairsBoardingComplete = false;
+        terminalTargets.forEach(passenger => { passenger.root.position.set(passenger.gateX, 0.2, passenger.gateZ); passenger.root.rotation.y = 0; passenger.root.setEnabled(false); });
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="stairs-boarding"]');
+        if (startButton) { startButton.textContent = "Start stairs boarding"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset stairs boarding";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passenger stairs boarding reset · simulation only";
       } else if (action === "jetbridge") {
         document.querySelector<HTMLButtonElement>('[data-camera="cabin"]')?.click();
         jetBridgeStartedAt = performance.now();
@@ -792,7 +812,7 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
-      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" || (button.dataset.camera === "cabin" && jetBridgeStartedAt >= 0)));
+      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" || (button.dataset.camera === "cabin" && jetBridgeStartedAt >= 0) || (button.dataset.camera === "terminal" && stairsBoardingStartedAt >= 0)));
       staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       groundServiceRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && groundServicesStartedAt >= 0));
@@ -911,6 +931,42 @@ export function mountPrototype(): () => void {
       const checkedIn = elapsed >= 5600;
       if (flowStatus) flowStatus.textContent = checkedIn ? "Check-in complete · boarding passes issued · walking to jet bridge" : "Passengers approaching check-in counters";
       if (finished) { terminalWalkComplete = true; const walkButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="terminal-walk"]'); if (walkButton) walkButton.textContent = "Terminal: At jet bridge"; if (flowStatus) flowStatus.textContent = "Check-in complete · boarding passes issued · passengers at jet bridge"; }
+    }
+    if (stairsBoardingStartedAt >= 0 && !stairsBoardingComplete) {
+      const elapsed = performance.now() - stairsBoardingStartedAt;
+      let allBoarded = true;
+      terminalTargets.forEach((passenger, index) => {
+        const progress = Math.max(0, Math.min(1, (elapsed - passenger.delay * 0.25) / 7600));
+        if (progress < 1) allBoarded = false;
+        const x0 = passenger.gateX, z0 = passenger.gateZ;
+        const x1 = 14.2 + (index % 2) * 0.22, z1 = 11.5;
+        const x2 = 14.2 + (index % 2) * 0.22, z2 = 13.6;
+        const x3 = 3.2 + (index % 2) * 0.68, z3 = 6.0 + Math.floor(index / 2) * 0.82;
+        const phase = progress < 0.38 ? 0 : progress < 0.76 ? 1 : 2;
+        const local = phase === 0 ? progress / 0.38 : phase === 1 ? (progress - 0.38) / 0.38 : (progress - 0.76) / 0.24;
+        const eased = local * local * (3 - 2 * local);
+        if (phase === 0) {
+          passenger.root.position.x = x0 + (x1 - x0) * eased;
+          passenger.root.position.z = z0 + (z1 - z0) * eased;
+          passenger.root.position.y = 0.2 + Math.abs(Math.sin(elapsed * 0.009)) * 0.035;
+        } else if (phase === 1) {
+          passenger.root.position.x = x1 + (x2 - x1) * eased;
+          passenger.root.position.z = z1 + (z2 - z1) * eased;
+          passenger.root.position.y = 0.2 + 2.0 * eased;
+        } else {
+          passenger.root.position.x = x2 + (x3 - x2) * eased;
+          passenger.root.position.z = z2 + (z3 - z2) * eased;
+          passenger.root.position.y = 2.2 - 2.0 * eased;
+        }
+        passenger.root.rotation.y = Math.atan2(x3 - x0, z3 - z0);
+      });
+      if (allBoarded) {
+        stairsBoardingComplete = true;
+        const stairsButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="stairs-boarding"]');
+        if (stairsButton) stairsButton.textContent = "Stairs: Complete";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passengers boarded via mobile stairs · simulation only";
+      }
     }
     if (jetBridgeStartedAt >= 0 && !jetBridgeComplete) {
       const bridgeElapsed = performance.now() - jetBridgeStartedAt;
