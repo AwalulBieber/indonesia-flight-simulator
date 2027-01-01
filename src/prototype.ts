@@ -1888,11 +1888,13 @@ export function mountPrototype(): () => void {
     sunHalo.visibility = Math.min(1, daylightBlend * 0.9);
     moon.isVisible = nightLightBlend > 0.22;
     moon.visibility = Math.max(0, Math.min(1, (nightLightBlend - 0.12) / 0.88));
-    const visibleClusters = Math.round((cloudCoverage / 100) * 12);
+    const visibleClusters = cloudCoverage > 4 ? Math.max(1, Math.ceil((cloudCoverage / 100) * 12)) : 0;
+    const cloudScale = 0.72 + (cloudCoverage / 100) * 0.58;
     let cloudIndex = 0;
     for (const band of cloudBands) {
       for (const cloud of band.nodes) {
         cloud.setEnabled(cloudIndex < visibleClusters);
+        cloud.scaling.setAll(cloudScale);
         cloud.position.x += delta * (0.12 + worldWindSpeed * 0.009) * band.drift;
         if (cloud.position.x > 54) cloud.position.x = -54;
         cloudIndex++;
