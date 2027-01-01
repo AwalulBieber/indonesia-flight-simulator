@@ -1318,9 +1318,11 @@ export function mountPrototype(startWithCinematic = false): () => void {
       texture.update();
       const screenMaterial = screen.material as StandardMaterial;
       screenMaterial.emissiveColor = screensOn ? new Color3(0.015, 0.32, 0.42) : new Color3(0, 0, 0);
-      const accentMaterial = (accent.material || accentMat).clone("screen-accent-state-" + (screensOn ? "on" : "off"));
-      accentMaterial.emissiveColor = screensOn ? new Color3(0.05, 0.65, 0.78) : new Color3(0, 0, 0);
-      accent.material = accentMaterial;
+      const accentMaterial = ((accent.material || accentMat) as StandardMaterial).clone("screen-accent-state-" + (screensOn ? "on" : "off")) as StandardMaterial | null;
+      if (accentMaterial) {
+        accentMaterial.emissiveColor = screensOn ? new Color3(0.05, 0.65, 0.78) : new Color3(0, 0, 0);
+        accent.material = accentMaterial;
+      }
     });
     const status = document.querySelector<HTMLElement>("#cockpit-system-status");
     const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
@@ -1340,7 +1342,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
     const control = cockpitSwitches.find(item => item.mesh === mesh);
     if (!control) return;
     control.enabled = !control.enabled;
-    const changed = (control.mesh.material || trimMat).clone("cockpit-switch-" + control.label + "-" + Math.round(performance.now()));
+    const changed = ((control.mesh.material || trimMat) as StandardMaterial).clone("cockpit-switch-" + control.label + "-" + Math.round(performance.now())) as StandardMaterial | null;
+    if (!changed) return;
     changed.emissiveColor = control.enabled ? new Color3(0.08, 0.62, 0.72) : new Color3(0.015, 0.025, 0.035);
     control.mesh.material = changed;
     refreshCockpitSystems();
