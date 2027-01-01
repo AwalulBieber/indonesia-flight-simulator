@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 
 export function mountPrototype(): () => void {
   const canvas = document.querySelector<HTMLCanvasElement>("#sim-canvas");
@@ -422,21 +422,42 @@ export function mountPrototype(): () => void {
     cabinLights.push(lightStrip);
   }
 
-  // Simplified seated passenger silhouettes; intentionally low-detail placeholders.
-  const passengerMatA = material("passenger-clothing-a", new Color3(0.25, 0.39, 0.55), 0.9);
-  const passengerMatB = material("passenger-clothing-b", new Color3(0.55, 0.31, 0.22), 0.9);
-  const passengerSkinMat = material("passenger-head-placeholder", new Color3(0.62, 0.45, 0.34), 0.85);
-  const passengerMeshes: ReturnType<typeof MeshBuilder.CreateSphere | typeof MeshBuilder.CreateCylinder>[] = [];
+  // Stylized, game-quality human NPC blockout: varied clothing, hair, limbs and proportions.
+  const passengerClothes = [material("npc-shirt-blue", new Color3(0.12, 0.28, 0.52)), material("npc-shirt-olive", new Color3(0.25, 0.34, 0.22)), material("npc-shirt-rust", new Color3(0.52, 0.22, 0.15)), material("npc-shirt-neutral", new Color3(0.32, 0.34, 0.38))];
+  const passengerSkin = [material("npc-skin-one", new Color3(0.68, 0.48, 0.35)), material("npc-skin-two", new Color3(0.48, 0.31, 0.23)), material("npc-skin-three", new Color3(0.78, 0.59, 0.45))];
+  const passengerHair = material("npc-hair", new Color3(0.075, 0.055, 0.045));
+  const passengerPants = material("npc-trousers", new Color3(0.10, 0.14, 0.20));
+  const passengerShoes = material("npc-shoes", new Color3(0.045, 0.05, 0.06));
+  const passengerRoots: TransformNode[] = [];
+  const passengerMeshes: Array<ReturnType<typeof MeshBuilder.CreateSphere | typeof MeshBuilder.CreateCylinder | typeof MeshBuilder.CreateBox>> = [];
+  const boardingTargets: Array<{ root: TransformNode; x: number; z: number; delay: number }> = [];
+  let boardingStartedAt = -1;
+  let boardingComplete = false;
   for (let row = 0; row < 6; row++) {
     const z = 5.0 + row * 1.08;
-    for (const x of [2.82, 3.4, 3.98]) {
-      const torso = MeshBuilder.CreateCylinder("seated-passenger-torso", { height: 0.55, diameterTop: 0.34, diameterBottom: 0.42, tessellation: 7 }, scene);
-      torso.position.set(x, 2.65, z + 0.05);
-      torso.material = row % 2 ? passengerMatA : passengerMatB;
-      const head = MeshBuilder.CreateSphere("seated-passenger-head", { diameter: 0.28, segments: 6 }, scene);
-      head.position.set(x, 3.05, z + 0.08);
-      head.material = passengerSkinMat;
-      passengerMeshes.push(torso, head);
+    for (let seat = 0; seat < 3; seat++) {
+      const x = [2.82, 3.4, 3.98][seat];
+      const root = new TransformNode("passenger-npc-root", scene);
+      root.position.set(3.4, 2.12, 13.0);
+      const shirt = passengerClothes[(row + seat) % passengerClothes.length];
+      const skin = passengerSkin[(row * 2 + seat) % passengerSkin.length];
+      const torso = MeshBuilder.CreateCylinder("npc-torso", { height: 0.62, diameterTop: 0.36, diameterBottom: 0.44, tessellation: 10 }, scene);
+      torso.parent = root; torso.position.y = 0.83; torso.material = shirt;
+      const head = MeshBuilder.CreateSphere("npc-head", { diameter: 0.34, segments: 10 }, scene);
+      head.parent = root; head.position.y = 1.36; head.material = skin;
+      const hair = MeshBuilder.CreateSphere("npc-hair", { diameter: 0.35, segments: 8 }, scene);
+      hair.parent = root; hair.position.set(0, 1.49, 0.015); hair.scaling.y = 0.48; hair.material = passengerHair;
+      for (const side of [-1, 1]) {
+        const arm = MeshBuilder.CreateCylinder("npc-arm", { height: 0.56, diameter: 0.13, tessellation: 8 }, scene);
+        arm.parent = root; arm.position.set(side * 0.27, 0.84, 0.015); arm.rotation.z = side * -0.16; arm.material = shirt;
+        const leg = MeshBuilder.CreateCylinder("npc-leg", { height: 0.48, diameter: 0.17, tessellation: 8 }, scene);
+        leg.parent = root; leg.position.set(side * 0.12, 0.29, 0.02); leg.material = passengerPants;
+        const shoe = MeshBuilder.CreateBox("npc-shoe", { width: 0.17, height: 0.11, depth: 0.3 }, scene);
+        shoe.parent = root; shoe.position.set(side * 0.12, 0.07, -0.06); shoe.material = passengerShoes;
+      }
+      passengerRoots.push(root);
+      passengerMeshes.push(torso, head, hair);
+      boardingTargets.push({ root, x, z: z + 0.12, delay: (row * 3 + seat) * 520 });
     }
   }
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights, ...passengerMeshes];
@@ -470,6 +491,11 @@ export function mountPrototype(): () => void {
         passengerMeshes.forEach(mesh => { mesh.isVisible = passengersVisible; });
         button.textContent = passengersVisible ? "Passengers: On" : "Passengers: Off";
         button.classList.toggle("selected", passengersVisible);
+      } else if (action === "boarding") {
+        boardingStartedAt = performance.now();
+        boardingComplete = false;
+        button.textContent = "Boarding: In progress";
+        button.classList.add("selected");
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
@@ -502,6 +528,24 @@ export function mountPrototype(): () => void {
     handlers.push(() => button.removeEventListener("click", handler));
   });
 
+  const boardingObserver = scene.onBeforeRenderObservable.add(() => {
+    if (boardingStartedAt < 0 || boardingComplete) return;
+    const elapsed = performance.now() - boardingStartedAt;
+    let finished = true;
+    for (const passenger of boardingTargets) {
+      const local = Math.max(0, Math.min(1, (elapsed - passenger.delay) / 1800));
+      if (local < 1) finished = false;
+      const eased = local * local * (3 - 2 * local);
+      passenger.root.position.x = 3.4 + (passenger.x - 3.4) * eased;
+      passenger.root.position.z = 13.0 + (passenger.z - 13.0) * eased;
+      passenger.root.position.y = 2.12 + (local > 0 && local < 1 ? Math.sin(local * Math.PI) * 0.08 : 0);
+    }
+    if (finished) {
+      boardingComplete = true;
+      const button = document.querySelector<HTMLButtonElement>('[data-cabin-action="boarding"]');
+      if (button) button.textContent = "Boarding: Complete";
+    }
+  });
   let frameCount = 0;
   let lastUpdate = performance.now();
   engine.runRenderLoop(() => {
@@ -520,6 +564,7 @@ export function mountPrototype(): () => void {
     window.removeEventListener("resize", resize);
     handlers.forEach(remove => remove());
     cabinActionHandlers.forEach(remove => remove());
+    scene.onBeforeRenderObservable.remove(boardingObserver);
     camera.detachControl();
     scene.dispose();
     engine.dispose();
