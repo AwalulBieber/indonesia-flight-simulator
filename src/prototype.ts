@@ -138,6 +138,13 @@ export function mountPrototype(): () => void {
   const airportLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   const distantCityLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   const starMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const moonMat = material("night-sky-moon", new Color3(0.88, 0.9, 0.82), 0.1);
+  moonMat.emissiveColor = new Color3(0.42, 0.44, 0.38);
+  moonMat.disableLighting = true;
+  const moon = MeshBuilder.CreateSphere("night-sky-moon", { diameter: 3.4, segments: 12 }, scene);
+  moon.position.set(-42, 27, 48);
+  moon.material = moonMat;
+  moon.isVisible = false;
   const starMat = material("night-sky-stars", new Color3(0.82, 0.88, 1), 0.1);
   starMat.emissiveColor = new Color3(0.68, 0.78, 1);
   starMat.disableLighting = true;
@@ -1757,6 +1764,8 @@ export function mountPrototype(): () => void {
       star.isVisible = nightLightBlend > 0.28;
       star.visibility = Math.max(0, (nightLightBlend - 0.18) / 0.82);
     }
+    moon.isVisible = nightLightBlend > 0.22;
+    moon.visibility = Math.max(0, Math.min(1, (nightLightBlend - 0.12) / 0.88));
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
     for (const band of cloudBands) {
