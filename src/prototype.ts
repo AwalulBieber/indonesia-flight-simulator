@@ -84,6 +84,74 @@ export function mountPrototype(): () => void {
 
   const ground = MeshBuilder.CreateGround("test-ground", { width: 110, height: 110 }, scene);
   ground.material = groundMat;
+
+  // Real-world local environment data from OpenStreetMap (Jakarta airport area).
+  // OSM geometry is simplified into low-poly scene objects for mobile performance.
+  const worldDataRoot = new TransformNode("osm-real-world-environment", scene);
+  const buildingMat = material("osm-building-material", new Color3(0.48, 0.52, 0.55), 0.9);
+  const roadMat = material("osm-road-material", new Color3(0.20, 0.24, 0.27), 0.95);
+  const vegetationMat = material("osm-vegetation-material", new Color3(0.10, 0.31, 0.19), 1);
+  const waterMat = material("osm-water-material", new Color3(0.06, 0.29, 0.43), 0.4);
+  const worldCenter = { lat: -6.1256, lon: 106.6559 };
+  const toScene = (lat: number, lon: number) => ({
+    x: (lon - worldCenter.lon) * 111320 * Math.cos(worldCenter.lat * Math.PI / 180) * 0.1,
+    z: -(lat - worldCenter.lat) * 111320 * 0.1
+  });
+  const loadRealWorldGeometry = async () => {
+    const query = '[out:json][timeout:25];(way["building"](around:650,' + worldCenter.lat + ',' + worldCenter.lon + ');way["highway"](around:650,' + worldCenter.lat + ',' + worldCenter.lon + ');way["landuse"~"forest|grass|wood"](around:650,' + worldCenter.lat + ',' + worldCenter.lon + ');way["natural"="water"](around:650,' + worldCenter.lat + ',' + worldCenter.lon + '););out center geom;';
+    try {
+      const response = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: query });
+      if (!response.ok) throw new Error("OpenStreetMap data unavailable");
+      const payload = await response.json() as { elements?: Array<{ type: string; tags?: Record<string,string>; center?: {lat:number;lon:number}; geometry?: Array<{lat:number;lon:number}> }> };
+      const elements = (payload.elements || []).slice(0, 420);
+      let buildingCount = 0, roadCount = 0, greenCount = 0, waterCount = 0;
+      for (const element of elements) {
+        const tags = element.tags || {};
+        const points = (element.geometry || []).map(point => toScene(point.lat, point.lon));
+        if (tags.building && element.center && buildingCount < 180) {
+          const center = toScene(element.center.lat, element.center.lon);
+          const xs = points.map(point => point.x), zs = points.map(point => point.z);
+          const width = Math.max(1.1, Math.min(8, xs.length ? Math.max(...xs) - Math.min(...xs) : 3));
+          const depth = Math.max(1.1, Math.min(8, zs.length ? Math.max(...zs) - Math.min(...zs) : 3));
+          const height = tags.building === "apartments" || tags.building === "commercial" ? 3.5 : 1.4 + (buildingCount % 4) * 0.45;
+          const mesh = MeshBuilder.CreateBox("osm-building-" + buildingCount, { width, depth, height }, scene);
+          mesh.position.set(center.x, height / 2, center.z);
+          mesh.material = buildingMat;
+          mesh.parent = worldDataRoot;
+          buildingCount++;
+        } else if (tags.highway && points.length >= 2 && roadCount < 65) {
+          const path = points.filter((point,index) => index === 0 || Math.hypot(point.x-points[index-1].x,point.z-points[index-1].z) > 0.4).map(point => new Vector3(point.x,0.11,point.z));
+          if (path.length >= 2) {
+            const road = MeshBuilder.CreateTube("osm-road-" + roadCount, { path, radius: tags.highway === "motorway" ? 0.42 : 0.22, tessellation: 5, cap: MeshBuilder.CAP_ALL }, scene);
+            road.material = roadMat;
+            road.parent = worldDataRoot;
+            roadCount++;
+          }
+        } else if ((tags.landuse === "forest" || tags.landuse === "wood" || tags.landuse === "grass") && element.center && greenCount < 35) {
+          const center = toScene(element.center.lat, element.center.lon);
+          const patch = MeshBuilder.CreateGround("osm-green-area-" + greenCount, { width: 4 + greenCount % 5, height: 4 + greenCount % 4 }, scene);
+          patch.position.set(center.x,0.035,center.z);
+          patch.material = vegetationMat;
+          patch.parent = worldDataRoot;
+          greenCount++;
+        } else if (tags.natural === "water" && element.center && waterCount < 20) {
+          const center = toScene(element.center.lat, element.center.lon);
+          const xs = points.map(point => point.x), zs = points.map(point => point.z);
+          const patch = MeshBuilder.CreateGround("osm-water-area-" + waterCount, { width: Math.max(2, Math.min(12, xs.length ? Math.max(...xs)-Math.min(...xs) : 3)), height: Math.max(2, Math.min(12, zs.length ? Math.max(...zs)-Math.min(...zs) : 3)) }, scene);
+          patch.position.set(center.x,0.045,center.z);
+          patch.material = waterMat;
+          patch.parent = worldDataRoot;
+          waterCount++;
+        }
+      }
+      const status = document.querySelector<HTMLElement>("#terminal-flow-status");
+      if (status) status.textContent = "Real map loaded · " + buildingCount + " buildings · " + roadCount + " roads · OpenStreetMap";
+    } catch {
+      const status = document.querySelector<HTMLElement>("#terminal-flow-status");
+      if (status) status.textContent = "Real map data unavailable · showing local airport prototype";
+    }
+  };
+  void loadRealWorldGeometry();
   const runway = MeshBuilder.CreateBox("runway", { width: 15, height: 0.12, depth: 70 }, scene);
   runway.position.y = 0.08;
   runway.material = runwayMat;
