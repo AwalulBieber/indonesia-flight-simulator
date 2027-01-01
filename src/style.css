@@ -312,3 +312,20 @@
 #app-shell.game-active .main-content{display:block!important;width:100%!important;max-width:none!important;min-height:100dvh!important;margin:0!important;padding:0!important}
 #app-shell.game-active #page-content{min-height:100dvh!important}
 @media(prefers-reduced-motion:reduce){.flight-cinematic .cinema-progress i{animation-duration:15s!important}}
+
+
+/* Player-facing gameplay: keep the prototype/dev workspace out of the flight view. */
+#app-shell.game-active .prototype-layout{display:block!important;margin:0!important}
+#app-shell.game-active .prototype-panel{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;min-height:0!important}
+#app-shell.game-active .prototype-panel>.panel-heading,
+#app-shell.game-active .prototype-panel>.camera-toolbar,
+#app-shell.game-active .prototype-panel>.cockpit-checklist,
+#app-shell.game-active .prototype-info,
+#app-shell.game-active .prototype-panel>.form-hint{display:none!important}
+#app-shell.game-active .sim-canvas-wrap{height:100dvh!important;min-height:100vh!important;margin:0!important;border:0!important;border-radius:0!important}
+#app-shell.game-active .sim-canvas-wrap canvas{width:100%!important;height:100%!important}
+#app-shell.game-active .scene-hud:not(.live-world-hud):not(.cockpit-system-hud):not(.failure-alert){display:none!important}
+#app-shell.game-active .live-world-hud{top:12px!important;left:14px!important;right:14px!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:10px!important;max-width:calc(100% - 28px)!important;padding:7px 10px!important;border:1px solid #ffffff20!important;border-radius:7px!important;background:#07111bc9!important;backdrop-filter:blur(8px)}
+#app-shell.game-active .cockpit-system-hud{top:auto!important;left:14px!important;right:14px!important;bottom:12px!important;max-width:none!important;padding:7px 10px!important;border:1px solid #ffffff20!important;border-radius:7px!important;background:#07111bc9!important}
+#app-shell.game-active .flight-touch-controls{z-index:5}
+@media(max-width:700px){#app-shell.game-active .live-world-hud{font-size:6px!important;gap:6px!important;padding:6px 7px!important}}
