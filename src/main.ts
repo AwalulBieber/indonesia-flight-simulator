@@ -64,7 +64,7 @@ function flightPlanner() {
     <label>Arrival airport<select id="arrival"><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
     <label>Aircraft from hangar<select id="aircraft">${aircraftOptions}</select></label>
     <button class="primary-button" type="submit">Prepare flight briefing <span>↗</span></button></form><p class="form-hint">Hanya pesawat yang sudah dimiliki bisa dipilih. Beli pesawat tambahan melalui Hangar.</p></article>
-    <aside class="panel route-preview"><div class="eyebrow">FLIGHT BRIEFING</div><div class="briefing-summary"><div class="briefing-route"><span id="briefing-from-code">WIII</span><b>→</b><span id="briefing-to-code">WARR</span></div><div class="briefing-aircraft" id="briefing-aircraft">${active.name.toUpperCase()}</div><div class="briefing-grid"><div><small>GAME WEATHER</small><strong id="briefing-weather">Clear</strong></div><div><small>WORLD TIME</small><strong id="briefing-time">Day</strong></div><div><small>ROUTE LENGTH</small><strong id="briefing-distance">Direct route</strong></div><div><small>MISSION</small><strong>Free flight</strong></div></div></div><div class="eyebrow briefing-subhead">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then prepare your briefing.</div><button class="primary-button" id="start-briefed-flight" type="button" disabled>Start flight <span>✈</span></button></aside></section>`;
+    <aside class="panel route-preview"><div class="eyebrow">FLIGHT BRIEFING</div><div class="briefing-summary"><div class="briefing-route"><span id="briefing-from-code">WIII</span><b>→</b><span id="briefing-to-code">WARR</span></div><div class="briefing-aircraft" id="briefing-aircraft">${active.name.toUpperCase()}</div><div class="briefing-grid"><div><small>GAME WEATHER</small><strong id="briefing-weather">Clear</strong></div><div><small>WORLD TIME</small><strong id="briefing-time">Day</strong></div><div><small>ROUTE LENGTH</small><strong id="briefing-distance">Direct route</strong></div><div><small>EST. GAME TIME</small><strong id="briefing-duration">23m 45s</strong></div><div><small>MISSION</small><strong>Free flight</strong></div></div></div><div class="eyebrow briefing-subhead">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then prepare your briefing.</div><button class="primary-button" id="start-briefed-flight" type="button" disabled>Start flight <span>✈</span></button></aside></section>`;
 }
 
 function hangar() {
@@ -344,8 +344,24 @@ function setSection(section: Section, startFlight = false) {
   if (section === "flight") {
     const departure = document.querySelector<HTMLSelectElement>("#departure");
     const arrival = document.querySelector<HTMLSelectElement>("#arrival");
+    const routeDurationMinutes: Record<string, number> = {
+      "WIII-WARR": 95, "WIII-WADD": 120, "WIII-WIMM": 140, "WIII-WALL": 155,
+      "WARR-WADD": 60, "WARR-WIMM": 145, "WARR-WALL": 110,
+      "WADD-WIMM": 165, "WADD-WALL": 95, "WIMM-WALL": 250
+    };
+    const getGameDurationLabel = (fromCode: string, toCode: string) => {
+      const direct = fromCode + "-" + toCode;
+      const reverse = toCode + "-" + fromCode;
+      const realMinutes = routeDurationMinutes[direct] || routeDurationMinutes[reverse] || 100;
+      const gameSeconds = Math.round(realMinutes * 60 / 4);
+      const minutes = Math.floor(gameSeconds / 60);
+      const seconds = gameSeconds % 60;
+      return minutes + "m " + String(seconds).padStart(2, "0") + "s";
+    };
     const updateRoute = () => {
       if (!departure || !arrival) return;
+      const duration = document.querySelector<HTMLElement>("#briefing-duration");
+      if (duration) duration.textContent = getGameDurationLabel(departure.value, arrival.value);
       const from = departure.options[departure.selectedIndex];
       const to = arrival.options[arrival.selectedIndex];
       document.querySelector("#from-code")!.textContent = departure.value;
@@ -387,6 +403,7 @@ function setSection(section: Section, startFlight = false) {
       setText("#briefing-weather", weather);
       setText("#briefing-time", time);
       setText("#briefing-distance", "Direct route");
+      setText("#briefing-duration", getGameDurationLabel(departure?.value || "WIII", arrival?.value || "WARR"));
       if (status) status.textContent = "Flight briefing ready: " + departure?.value + " → " + arrival?.value + ". Game scenario only.";
       const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
       if (startButton) startButton.disabled = false;
