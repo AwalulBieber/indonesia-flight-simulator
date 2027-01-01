@@ -464,6 +464,21 @@ export function mountPrototype(): () => void {
   // Terminal NPCs: original open-world-inspired characters with carry-on luggage.
   let jetBridgeStartedAt = -1;
   let jetBridgeComplete = false;
+  let deboardingStartedAt = -1;
+  let deboardingComplete = false;
+  let passengerDoorOpen = false;
+  const passengerDoorPivot = new TransformNode("aircraft-passenger-door-hinge", scene);
+  passengerDoorPivot.position.set(4.02, 2.95, 4.15);
+  const passengerDoor = MeshBuilder.CreateBox("aircraft-passenger-door", { width: 0.12, height: 1.45, depth: 0.82 }, scene);
+  passengerDoor.parent = passengerDoorPivot;
+  passengerDoor.position.set(0.08, 0, 0.41);
+  passengerDoor.material = bodyMat;
+  const bridgeExtension = MeshBuilder.CreateBox("jet-bridge-aircraft-connector", { width: 3.3, height: 1.15, depth: 1.35 }, scene);
+  bridgeExtension.position.set(5.45, 3.45, 1.1);
+  bridgeExtension.material = terminalMat;
+  const bridgeExtensionGlass = MeshBuilder.CreateBox("jet-bridge-connector-glass", { width: 3.0, height: 0.42, depth: 1.39 }, scene);
+  bridgeExtensionGlass.position.set(5.45, 3.5, 1.08);
+  bridgeExtensionGlass.material = glassMat;
   const terminalRoots: TransformNode[] = [];
   const terminalTargets: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; gateX: number; gateZ: number; delay: number }> = [];
   let terminalWalkStartedAt = -1;
@@ -738,6 +753,36 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset stairs boarding";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Passenger stairs boarding reset · simulation only";
+      } else if (action === "deboarding") {
+        document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
+        deboardingStartedAt = performance.now();
+        deboardingComplete = false;
+        passengerDoorOpen = true;
+        passengerDoorPivot.rotation.y = -1.05;
+        terminalTargets.forEach((passenger, index) => {
+          passenger.root.position.set(3.4 + (index % 3 - 1) * 0.42, 2.12, 5.2 + Math.floor(index / 3) * 0.48);
+          passenger.root.rotation.y = 0;
+          passenger.root.setEnabled(true);
+        });
+        button.textContent = "Deboarding: In progress";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passenger door open · jet bridge connected · passengers leaving cabin · simulation only";
+      } else if (action === "reset-deboarding") {
+        deboardingStartedAt = -1;
+        deboardingComplete = false;
+        passengerDoorOpen = false;
+        passengerDoorPivot.rotation.y = 0;
+        terminalTargets.forEach(passenger => {
+          passenger.root.position.set(passenger.gateX, 0.2, passenger.gateZ);
+          passenger.root.rotation.y = 0;
+          passenger.root.setEnabled(false);
+        });
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="deboarding"]');
+        if (startButton) { startButton.textContent = "Start deboarding"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset deboarding";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Deboarding reset · simulation only";
       } else if (action === "jetbridge") {
         document.querySelector<HTMLButtonElement>('[data-camera="cabin"]')?.click();
         jetBridgeStartedAt = performance.now();
@@ -844,6 +889,37 @@ export function mountPrototype(): () => void {
   });
 
   const boardingObserver = scene.onBeforeRenderObservable.add(() => {
+    if (deboardingStartedAt >= 0 && !deboardingComplete) {
+      const elapsed = performance.now() - deboardingStartedAt;
+      let allExited = true;
+      terminalTargets.forEach((passenger, index) => {
+        const progress = Math.max(0, Math.min(1, (elapsed - index * 620) / 6200));
+        if (progress < 1) allExited = false;
+        const eased = progress * progress * (3 - 2 * progress);
+        const startX = 3.4 + (index % 3 - 1) * 0.42;
+        const startZ = 5.2 + Math.floor(index / 3) * 0.48;
+        const bridgeX = 13.1 + (index % 2) * 0.35;
+        const bridgeZ = 1.65 + Math.floor(index / 2) * 0.18;
+        const gateX = 20.0 + (index % 4) * 1.05;
+        const gateZ = 8.0 + Math.floor(index / 4) * 1.1;
+        const firstLeg = Math.min(1, eased * 2);
+        const secondLeg = Math.max(0, (eased - 0.5) * 2);
+        passenger.root.position.x = firstLeg < 1 ? startX + (bridgeX - startX) * firstLeg : bridgeX + (gateX - bridgeX) * secondLeg;
+        passenger.root.position.z = firstLeg < 1 ? startZ + (bridgeZ - startZ) * firstLeg : bridgeZ + (gateZ - bridgeZ) * secondLeg;
+        passenger.root.position.y = firstLeg < 1 ? 2.12 + (3.15 - 2.12) * firstLeg : 3.15 + (0.2 - 3.15) * secondLeg;
+        passenger.root.rotation.y = firstLeg < 1 ? Math.PI / 2 : 0;
+        if (progress >= 1) passenger.root.setEnabled(false);
+      });
+      if (allExited) {
+        deboardingComplete = true;
+        passengerDoorOpen = false;
+        passengerDoorPivot.rotation.y = 0;
+        const deboardingButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="deboarding"]');
+        if (deboardingButton) deboardingButton.textContent = "Deboarding: Complete";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passengers exited cabin and reached terminal · passenger door closed · simulation only";
+      }
+    }
     if (baggageStartedAt >= 0 && !baggageComplete) {
       const baggageElapsed = performance.now() - baggageStartedAt;
       const doorProgress = Math.max(0, Math.min(1, baggageElapsed / 1100));
