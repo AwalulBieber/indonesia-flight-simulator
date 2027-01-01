@@ -246,6 +246,7 @@ export function mountPrototype(): () => void {
   const instrumentPanel = MeshBuilder.CreateBox("instrument-panel", { width: 2.65, height: 0.68, depth: 0.32 }, scene);
   instrumentPanel.position.set(3.4, 2.48, 0.95);
   instrumentPanel.material = panelMat;
+  const instrumentScreens: Array<{ screen: ReturnType<typeof MeshBuilder.CreateBox>; accent: ReturnType<typeof MeshBuilder.CreateBox> }> = [];
   for (const x of [2.72, 3.4, 4.08]) {
     const display = MeshBuilder.CreateBox("instrument-display", { width: 0.52, height: 0.38, depth: 0.035 }, scene);
     display.position.set(x, 2.5, 0.775);
@@ -253,6 +254,7 @@ export function mountPrototype(): () => void {
     const displayGlow = MeshBuilder.CreateBox("display-accent", { width: 0.34, height: 0.018, depth: 0.012 }, scene);
     displayGlow.position.set(x, 2.38, 0.75);
     displayGlow.material = accentMat;
+    instrumentScreens.push({ screen: display, accent: displayGlow });
   }
   for (const x of [2.75, 4.05]) {
     const seatBase = MeshBuilder.CreateBox("pilot-seat-base", { width: 0.72, height: 0.18, depth: 0.72 }, scene);
@@ -728,6 +730,23 @@ export function mountPrototype(): () => void {
   bindAnalog(throttlePad, "throttle");
   bindAnalog(maneuverPad, "maneuver");
   updateAnalogVisuals();
+  const refreshCockpitSystems = () => {
+    const isOn = (label: string) => cockpitSwitches.find(item => item.label === label)?.enabled === true;
+    const powered = isOn("MASTER") && isOn("BATTERY");
+    const screensOn = powered && isOn("AVIONICS") && isOn("DISPLAY");
+    instrumentScreens.forEach(({ screen, accent }) => {
+      const screenMaterial = (screen.material || screenMat).clone("screen-state-" + (screensOn ? "on" : "off"));
+      screenMaterial.emissiveColor = screensOn ? new Color3(0.015, 0.32, 0.42) : new Color3(0, 0, 0);
+      screen.material = screenMaterial;
+      const accentMaterial = (accent.material || accentMat).clone("screen-accent-state-" + (screensOn ? "on" : "off"));
+      accentMaterial.emissiveColor = screensOn ? new Color3(0.05, 0.65, 0.78) : new Color3(0, 0, 0);
+      accent.material = accentMaterial;
+    });
+    const status = document.querySelector<HTMLElement>("#cockpit-system-status");
+    const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
+    const state = screensOn ? "DISPLAYS ACTIVE" : powered ? "POWER ON · AVIONICS/DISPLAY REQUIRED" : "COCKPIT POWER OFF";
+    if (status) status.textContent = state + (active.length ? " · " + active.join(" / ") : "");
+  };
   const cockpitTapHandler = (event: PointerEvent) => {
     const picked = scene.pick(scene.pointerX, scene.pointerY);
     const mesh = picked?.hit ? picked.pickedMesh : null;
@@ -737,9 +756,7 @@ export function mountPrototype(): () => void {
     const changed = (control.mesh.material || trimMat).clone("cockpit-switch-" + control.label + "-" + Math.round(performance.now()));
     changed.emissiveColor = control.enabled ? new Color3(0.08, 0.62, 0.72) : new Color3(0.015, 0.025, 0.035);
     control.mesh.material = changed;
-    const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
-    const status = document.querySelector<HTMLElement>("#cockpit-system-status");
-    if (status) status.textContent = active.length ? "SYSTEMS ON: " + active.join(" · ") : "ALL COCKPIT SWITCHES OFF";
+    refreshCockpitSystems();
     flightStatus(control.label + (control.enabled ? " enabled" : " disabled"));
   };
   canvas.addEventListener("pointerup", cockpitTapHandler);
