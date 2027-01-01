@@ -1753,10 +1753,15 @@ export function mountPrototype(): () => void {
     const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
     const weatherIsStormy = worldWeatherCode >= 95;
     const cloudCoverage = weatherIsFoggy ? Math.max(worldCloudCover, 70) : weatherIsWet ? Math.max(worldCloudCover, 78) : worldCloudCover;
-    const targetFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
+    const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
+    const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
+    const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
     scene.fogMode = Scene.FOGMODE_EXP;
     scene.fogDensity += (targetFogDensity - scene.fogDensity) * Math.min(1, delta * 0.8);
-    scene.fogColor = weatherIsStormy ? new Color3(0.32, 0.39, 0.47) : new Color3(0.48, 0.57, 0.63);
+    const clearHorizonTint = Color3.Lerp(new Color3(0.20, 0.29, 0.40), new Color3(0.62, 0.72, 0.79), daylightBlend);
+    const warmHorizonTint = new Color3(0.72, 0.43, 0.36);
+    const horizonTint = Color3.Lerp(clearHorizonTint, warmHorizonTint, twilightBlend * 0.55);
+    scene.fogColor = weatherIsStormy ? new Color3(0.32, 0.39, 0.47) : weatherIsFoggy ? new Color3(0.58, 0.64, 0.68) : Color3.Lerp(horizonTint, new Color3(0.48, 0.57, 0.63), cloudCoverage / 180);
     const cloudDim = Math.min(0.48, cloudCoverage / 100 * 0.48);
     const stormDim = weatherIsStormy ? 0.24 : weatherIsWet ? 0.12 : weatherIsFoggy ? 0.08 : 0;
     const targetAmbient = Math.max(0.12, (0.18 + daylightBlend * 0.82 + twilightBlend * 0.08) * (1 - cloudDim - stormDim));
