@@ -123,3 +123,9 @@
 .mp-atc-actions strong{width:100%;font-size:9px;color:#9aabbe}
 .mp-atc-actions button{border:1px solid #69d8e844;border-radius:6px;background:#143041;color:#dff8ff;padding:8px 10px;font-size:9px;cursor:pointer}
 .mp-atc-actions button:hover{border-color:var(--cyan);background:#194154}
+
+.mp-voice-panel{margin-top:16px;padding:14px;border:1px solid #69d8e82b;border-radius:8px;background:linear-gradient(120deg,#102536,#0d1927)}
+.mp-voice-panel h2{font-size:16px!important}
+.mp-voice-panel .mp-atc-actions{margin-top:8px}
+.mp-voice-panel .primary-button{min-height:36px}
+.mp-voice-panel .form-hint{margin-top:8px}
