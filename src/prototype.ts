@@ -606,6 +606,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cockpitThrottlePivots: TransformNode[] = [];
   let parkingBrakeSet = true;
   let cockpitModelStatus: "loading" | "ready" | "failed" = "loading";
+  const exteriorMeshes = [fuselage, nose, windshield];
 
   // Prefer jsDelivr and retry GitHub raw if the CDN is unavailable.
   const A320_MODEL_BASES = [
@@ -1086,7 +1087,6 @@ export function mountPrototype(startWithCinematic = false): () => void {
 
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
-  const exteriorMeshes = [fuselage, nose, windshield];
   // Keep a visible exterior aircraft while the remote cockpit model is loading.
   exteriorMeshes.forEach(mesh => { mesh.isVisible = true; });
   const fps = document.querySelector<HTMLElement>("#scene-fps");
