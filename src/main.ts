@@ -69,7 +69,6 @@ function flightPlanner() {
   const aircraftOptions = available.map(item => `<option value="${item.id}" ${item.id === active.id ? "selected" : ""}>${item.name}</option>`).join("");
   const aircraftPhotos: Record<string,string> = {"A320":"https://cdn.mos.cms.futurecdn.net/v2/t%3A0%2Cl%3A250%2Ccw%3A1500%2Cch%3A1125%2Cq%3A80%2Cw%3D1500/x9o5Vvcnbv42orDfjujJaW.jpg","B737":"https://images.unsplash.com/photo-1717381992957-470c50329925?auto=format&fit=crop&fm=jpg&q=80&w=1600","A330":"https://cdn1.matadornetwork.com/blogs/1/2024/06/turkish-airlines-denver-istanbul.jpg","B777":"https://dubaipoints.ae/images/stock/news-emirates-skywards-season-of-rewards-2026.jpg"};
   const airportPhotos: Record<string,string> = {"WIII":"https://upload.wikimedia.org/wikipedia/commons/2/28/Soekarno-Hatta_Airport_aerial_view.jpg","WARR":"https://img.inews.co.id/files/networks/2026/01/17/d1670_pesawat.jpg","WADD":"https://awsimages.detik.net.id/community/media/visual/2016/03/06/f13c25ac-34e6-4def-aed3-895a5048b6c9.jpg?w=1200","WIMM":"https://radarbanyumas.disway.id/upload/dd23cec3a8769056425b67e4ea405b65.jpg","WALL":"https://bandaraonline.com/wp-content/uploads/2011/04/bandara-sultan-hasanudin2-scaled.jpg","WAHI":"https://forum.worldofairports.com/uploads/default/optimized/3X/c/7/c71492bee5450e57d68d3822163b58bf223d5ae5_2_1024x639.jpeg"};
-  const airportPhotoFallback = "https://upload.wikimedia.org/wikipedia/commons/2/28/Soekarno-Hatta_Airport_aerial_view.jpg";
   return `<section class="page-intro"><div class="eyebrow">ROUTE WORKSPACE</div><h1>Flight <span>planner.</span></h1><p>Buat draft rute menggunakan pesawat yang sudah dimiliki di Hangar.</p></section>
     <section class="planner-layout"><article class="panel planner-panel"><div class="panel-heading"><div><div class="eyebrow">NEW FLIGHT</div><h2>Journey details</h2></div><span class="status-label">LOCAL DRAFT</span></div>
     <form id="flight-form" class="flight-form"><div class="photo-choice-grid">
@@ -413,8 +412,16 @@ function setSection(section: Section, startFlight = false) {
       const getAirportTitle = (option: HTMLOptionElement) => option.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
       const fromPhoto = document.querySelector<HTMLImageElement>("#departure-photo");
       const toPhoto = document.querySelector<HTMLImageElement>("#arrival-photo");
-      if (fromPhoto) { fromPhoto.src = airportPhotos[departure.value] || airportPhotoFallback; fromPhoto.alt = "Bandara " + getAirportTitle(from); }
-      if (toPhoto) { toPhoto.src = airportPhotos[arrival.value] || airportPhotoFallback; toPhoto.alt = "Bandara " + getAirportTitle(to); }
+      if (fromPhoto) {
+        const photoUrl = airportPhotos[departure.value];
+        if (photoUrl) { fromPhoto.src = photoUrl; fromPhoto.parentElement?.classList.remove("no-photo"); fromPhoto.alt = "Bandara " + getAirportTitle(from); }
+        else { fromPhoto.removeAttribute("src"); fromPhoto.parentElement?.classList.add("no-photo"); fromPhoto.alt = "Foto bandara belum tersedia"; }
+      }
+      if (toPhoto) {
+        const photoUrl = airportPhotos[arrival.value];
+        if (photoUrl) { toPhoto.src = photoUrl; toPhoto.parentElement?.classList.remove("no-photo"); toPhoto.alt = "Bandara " + getAirportTitle(to); }
+        else { toPhoto.removeAttribute("src"); toPhoto.parentElement?.classList.add("no-photo"); toPhoto.alt = "Foto bandara belum tersedia"; }
+      }
       const setPhotoText = (selector: string, value: string) => { const el = document.querySelector<HTMLElement>(selector); if (el) el.textContent = value; };
       setPhotoText("#departure-photo-name", getAirportTitle(from));
       setPhotoText("#arrival-photo-name", getAirportTitle(to));
