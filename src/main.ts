@@ -21,7 +21,7 @@ app.innerHTML = `
     <div class="start-top"><div class="start-brand"><span class="brand-mark">IF</span><span><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></div><span class="start-version">EARLY ACCESS · SIMULATION</span></div>
     <div class="start-content"><div class="start-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE INDONESIAN SKIES AWAIT</div><h1>YOUR WORLD.<br><span>YOUR FLIGHT.</span></h1><p>Jelajahi langit Indonesia. Terbang sendiri atau bergabung dengan pilot dan ATC lain dalam dunia multiplayer.</p>
       <div class="start-actions"><button class="start-play" data-start-section="prototype" data-start-cinematic="true"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
-      <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button></div>
+      <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button><button id="install-app-button" type="button" hidden>INSTALL APP</button></div>
     </div><div class="start-scene" aria-hidden="true"><div class="start-horizon"></div><div class="start-sun"></div><div class="start-cloud cloud-one"></div><div class="start-cloud cloud-two"></div><div class="start-runway"></div><div class="start-plane">✈</div><div class="start-coordinate">INDONESIA REGION<br>06°07' S · 106°39' E</div></div></div>
     <div class="start-footer"><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></div>
   </section>
@@ -497,3 +497,30 @@ document.querySelector<HTMLButtonElement>("#menu-return")?.addEventListener("cli
   startScreen?.classList.remove("start-screen-hidden");
 });
 document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.addEventListener("click", () => setSection(el.dataset.section as Section)));
+
+
+// Install as a standalone app so Android opens the simulator without browser chrome.
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+let deferredInstallPrompt: InstallPromptEvent | null = null;
+const installAppButton = document.querySelector<HTMLButtonElement>("#install-app-button");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event as InstallPromptEvent;
+  if (installAppButton) installAppButton.hidden = false;
+});
+installAppButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  await deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installAppButton) installAppButton.hidden = true;
+});
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(error => console.warn("PWA setup unavailable", error));
+  });
+}
