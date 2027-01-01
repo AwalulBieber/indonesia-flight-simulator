@@ -679,6 +679,18 @@ export function mountPrototype(): () => void {
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
     terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
+  const flightVisualParts = scene.meshes.filter(mesh => /^(fuselage|nose-cone|main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|cockpit-windshield|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name));
+  const flightOriginalPositions = flightVisualParts.map(mesh => mesh.position.clone());
+  const flightOffset = Vector3.Zero();
+  let flightActive = false;
+  let flightThrottle = 0;
+  let flightSteering = 0;
+  let flightVertical = 0;
+  let previousFlightFrame = performance.now();
+  const flightStatus = (message: string) => {
+    const status = document.querySelector<HTMLElement>("#terminal-flow-status");
+    if (status) status.textContent = message + " · simulation only";
+  };
   const cabinActionButtons = document.querySelectorAll<HTMLButtonElement>("[data-cabin-action]");
   let cabinLightsOn = true;
   let passengersVisible = true;
@@ -852,6 +864,44 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset baggage";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Baggage loading reset · simulation only";
+      } else if (action === "flight-start") {
+        flightActive = true;
+        flightSteering = 0;
+        flightStatus("Free-flight demo active · use controls to move the aircraft");
+        button.textContent = "Flight: Running";
+        button.classList.add("selected");
+      } else if (action === "flight-pause") {
+        flightActive = !flightActive;
+        button.textContent = flightActive ? "Pause flight" : "Resume flight";
+        flightStatus(flightActive ? "Free-flight demo resumed" : "Free-flight demo paused");
+      } else if (action === "flight-throttle-up") {
+        flightThrottle = Math.min(100, flightThrottle + 10);
+        flightStatus("Throttle " + flightThrottle + "% · demo control");
+      } else if (action === "flight-throttle-down") {
+        flightThrottle = Math.max(0, flightThrottle - 10);
+        flightStatus("Throttle " + flightThrottle + "% · demo control");
+      } else if (action === "flight-left" || action === "flight-right" || action === "flight-straight") {
+        flightSteering = action === "flight-left" ? -1 : action === "flight-right" ? 1 : 0;
+        flightStatus(flightSteering === 0 ? "Heading held · demo control" : (flightSteering < 0 ? "Turning left" : "Turning right") + " · demo control");
+      } else if (action === "flight-climb" || action === "flight-descend") {
+        flightVertical = action === "flight-climb" ? 1 : -1;
+        flightStatus(action === "flight-climb" ? "Climb input active · demo control" : "Descent input active · demo control");
+      } else if (action === "flight-level") {
+        flightVertical = 0;
+        flightStatus("Vertical input neutral · demo control");
+      } else if (action === "flight-reset") {
+        flightActive = false;
+        flightThrottle = 0;
+        flightSteering = 0;
+        flightVertical = 0;
+        flightOffset.set(0, 0, 0);
+        flightVisualParts.forEach((mesh, index) => mesh.position.copyFrom(flightOriginalPositions[index]));
+        camera.setTarget(target);
+        const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
+        if (start) { start.textContent = "Start free flight"; start.classList.remove("selected"); }
+        const pause = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-pause"]');
+        if (pause) pause.textContent = "Pause flight";
+        flightStatus("Flight demo reset · simulation only");
       } else if (action === "render-performance" || action === "render-balanced" || action === "render-quality") {
         const scale = action === "render-performance" ? 1.5 : action === "render-quality" ? 1 : 1.2;
         engine.setHardwareScalingLevel(scale);
@@ -1116,6 +1166,18 @@ export function mountPrototype(): () => void {
   let frameCount = 0;
   let lastUpdate = performance.now();
   engine.runRenderLoop(() => {
+    const now = performance.now();
+    const delta = Math.min(0.05, Math.max(0, (now - previousFlightFrame) / 1000));
+    previousFlightFrame = now;
+    if (flightActive && flightThrottle > 0) {
+      const forward = flightThrottle / 100 * 5.5 * delta;
+      const lateral = flightSteering * forward * 0.55;
+      const vertical = flightVertical * forward * 0.35;
+      const movement = new Vector3(lateral, vertical, -forward);
+      flightOffset.addInPlace(movement);
+      flightVisualParts.forEach(mesh => mesh.position.addInPlace(movement));
+      camera.setTarget(target.add(flightOffset));
+    }
     scene.render();
     frameCount++;
     const now = performance.now();
