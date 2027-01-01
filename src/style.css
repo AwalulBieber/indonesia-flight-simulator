@@ -28,3 +28,17 @@
 .condition-track i{display:block;height:100%;border-radius:8px;background:#69d8e8}
 .aircraft-repair{width:100%;margin-top:9px;border-color:#69d8e855;color:#8ddce8}
 @media(max-width:700px){.condition-heading{font-size:7px}.condition-heading strong{font-size:7px}}
+
+
+.cockpit-checklist{margin:14px 0;padding:15px}
+.checklist-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.checklist-heading h3{font-size:15px;margin:5px 0 0}
+.checklist-heading>span{font-size:11px;font-weight:700;color:#69d8e8}
+.cockpit-checklist>p{font-size:10px;line-height:1.5;color:#8294a8;margin:9px 0 12px}
+.checklist-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.checklist-items label{display:flex;align-items:center;gap:7px;min-height:38px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#0b1420;color:#aebdca;font-size:9px}
+.checklist-items input{accent-color:#69d8e8;width:14px;height:14px;flex:0 0 auto}
+.checklist-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.checklist-footer span{font-size:9px;color:#8294a8}
+.camera-button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:700px){.checklist-items{grid-template-columns:repeat(2,minmax(0,1fr))}.checklist-items label{font-size:9px}.cockpit-checklist{padding:12px}}
