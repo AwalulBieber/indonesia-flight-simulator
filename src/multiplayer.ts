@@ -133,6 +133,7 @@ async function connectToRoom(code: string) {
     }
   });
   roomChannel = channel;
+  updateRoomView();
 
   channel
     .on("presence", { event: "sync" }, () => {
