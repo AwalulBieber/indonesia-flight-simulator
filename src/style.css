@@ -259,3 +259,28 @@
 
 /* In-scene 3D airport cinematic HUD */
 .ifs-3d-cinematic{position:fixed;inset:0;z-index:1200;pointer-events:none;background:linear-gradient(180deg,rgba(3,9,15,.18),transparent 34%,rgba(3,9,15,.62));display:flex;align-items:flex-end;padding:clamp(24px,5vw,72px);color:#fff;font-family:inherit}.ifs-3d-cinematic-copy{display:flex;flex-direction:column;gap:9px;max-width:min(720px,80vw);text-shadow:0 2px 18px rgba(0,0,0,.6)}.ifs-3d-cinematic-copy small{font-size:10px;letter-spacing:.22em;font-weight:700;opacity:.78}.ifs-3d-cinematic-copy strong{font-size:clamp(26px,5vw,54px);line-height:1;letter-spacing:-.045em;font-weight:800}.ifs-3d-cinematic-copy span{font-size:clamp(12px,1.5vw,16px);opacity:.85}.ifs-3d-cinematic-skip{pointer-events:auto;position:absolute;right:clamp(20px,4vw,54px);top:clamp(20px,4vw,48px);padding:11px 18px;border:1px solid rgba(255,255,255,.55);background:rgba(5,12,18,.45);color:#fff;font:700 10px inherit;letter-spacing:.16em;cursor:pointer;backdrop-filter:blur(8px)}.ifs-3d-cinematic-skip:hover{background:rgba(255,255,255,.16)}
+
+/* Real photo selection cards */
+.photo-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 4px}
+.photo-choice{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:#0b1420}
+.photo-choice-image{height:112px;position:relative;overflow:hidden;background:#142435}
+.photo-choice-image img,.aircraft-visual img,.aircraft-selected-photo img{width:100%;height:100%;display:block;object-fit:cover}
+.photo-choice-image:after,.aircraft-visual:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(4,10,17,.78));pointer-events:none}
+.photo-choice-image>span{position:absolute;left:9px;bottom:8px;z-index:1;font-size:7px;letter-spacing:1px;color:#f4fbff}
+.photo-choice-caption{padding:9px 10px;display:grid;gap:3px}
+.photo-choice-caption strong{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-choice-caption small{font-size:8px;letter-spacing:.7px;color:var(--muted)}
+.aircraft-selected-photo{display:flex;align-items:center;gap:12px;grid-column:1/-1;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#0b1420;margin-top:-3px}
+.aircraft-selected-photo img{width:112px;height:66px;object-fit:cover}
+.aircraft-selected-photo div{display:grid;gap:5px}
+.aircraft-selected-photo small{font-size:7px;letter-spacing:1.1px;color:var(--cyan)}
+.aircraft-selected-photo strong{font-size:11px}
+.aircraft-visual{height:155px;display:block;background:#0b1420;position:relative}
+.aircraft-visual img{position:absolute;inset:0}
+.aircraft-code,.aircraft-status{z-index:2}
+@media(max-width:700px){.photo-choice-image{height:88px}.photo-choice-grid{gap:7px}.photo-choice-caption{padding:8px}.photo-choice-caption strong{font-size:10px}.aircraft-visual{height:112px}}
+
+.photo-choice-grid{grid-column:1/-1}
+.photo-choice-image.no-photo{display:grid;place-items:center;background:linear-gradient(135deg,#10283a,#1a394b)}
+.photo-choice-image.no-photo:before{content:"FOTO BANDARA\A BELUM TERSEDIA";white-space:pre;text-align:center;color:#9eb4c7;font-size:9px;line-height:1.8;letter-spacing:1.2px}
+.photo-choice-image.no-photo img{display:none}
