@@ -1665,6 +1665,10 @@ export function mountPrototype(): () => void {
     const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
     const weatherIsStormy = worldWeatherCode >= 95;
     const cloudCoverage = weatherIsFoggy ? Math.max(worldCloudCover, 70) : weatherIsWet ? Math.max(worldCloudCover, 78) : worldCloudCover;
+    const targetFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
+    scene.fogMode = Scene.FOGMODE_EXP;
+    scene.fogDensity += (targetFogDensity - scene.fogDensity) * Math.min(1, delta * 0.8);
+    scene.fogColor = weatherIsStormy ? new Color3(0.32, 0.39, 0.47) : new Color3(0.48, 0.57, 0.63);
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
     for (const band of cloudBands) {
@@ -1678,11 +1682,12 @@ export function mountPrototype(): () => void {
     for (const drop of rainDrops) {
       drop.isVisible = weatherIsWet;
       if (weatherIsWet) {
+        drop.rotation.z = 0.16 + Math.min(0.42, worldWindSpeed * 0.006);
         drop.position.y -= delta * (weatherIsStormy ? 19 : 12);
-        drop.position.x -= delta * worldWindSpeed * 0.012;
-        if (drop.position.y < 1.5) {
+        drop.position.x -= delta * (0.8 + worldWindSpeed * 0.012);
+        if (drop.position.y < 1.5 || drop.position.x < -30) {
           drop.position.y = 16 + Math.random() * 4;
-          drop.position.x = -25 + Math.random() * 50;
+          drop.position.x = 22 + Math.random() * 8;
         }
       }
     }
