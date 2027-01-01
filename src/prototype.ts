@@ -531,6 +531,7 @@ export function mountPrototype(): () => void {
     staffRoutes.push({ root, fromX, fromZ, toX: [21.0, 26.0, 31.0, 34.0][i], toZ: [6.1, 6.1, 2.8, 2.8][i], delay: i * 420 });
   }
   const serviceTrafficRoots: TransformNode[] = [];
+  const cateringLiftPlatforms: Array<ReturnType<typeof MeshBuilder.CreateBox>> = [];
   const serviceTrafficRoutes: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
   for (let i = 0; i < 2; i++) {
     const root = new TransformNode("animated-service-vehicle-root", scene);
@@ -545,6 +546,7 @@ export function mountPrototype(): () => void {
       liftPost.parent = root; liftPost.position.set(0.48, 1.0, 0.55); liftPost.material = metalMat;
       const liftPlatform = MeshBuilder.CreateBox("catering-lift-platform", { width: 1.65, height: 0.12, depth: 1.25 }, scene);
       liftPlatform.parent = root; liftPlatform.position.set(0.48, 1.85, 0.55); liftPlatform.material = vehicleWhite;
+      cateringLiftPlatforms.push(liftPlatform);
       const platformRail = MeshBuilder.CreateBox("catering-lift-rail", { width: 1.55, height: 0.48, depth: 0.08 }, scene);
       platformRail.parent = root; platformRail.position.set(0.48, 2.13, 1.12); platformRail.material = metalMat;
     }
@@ -669,6 +671,8 @@ export function mountPrototype(): () => void {
     if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
       const activityElapsed = performance.now() - apronActivityStartedAt;
       let staffDone = true;
+      const liftMotion = Math.max(0, Math.min(1, (activityElapsed - 900) / 2600));
+      cateringLiftPlatforms.forEach(platform => { platform.position.y = 1.2 + liftMotion * 0.65; });
       for (const marshaller of marshallerArms) {
         marshaller.arm.rotation.z = marshaller.side * (-0.12 + Math.sin(activityElapsed * 0.006) * 0.52);
       }
