@@ -1065,6 +1065,8 @@ export function mountPrototype(): () => void {
 
   let flightVertical = 0;
   let previousFlightFrame = performance.now();
+  let nextLightningAt = previousFlightFrame + 9000;
+  let lightningFlashUntil = 0;
   const flightStatus = (message: string) => {
     const status = document.querySelector<HTMLElement>("#terminal-flow-status");
     if (status) status.textContent = message + " · simulation only";
@@ -1769,6 +1771,15 @@ export function mountPrototype(): () => void {
     const daylightTint = new Color3(0.92, 0.95, 1.0);
     const overcastTint = weatherIsStormy ? new Color3(0.43, 0.49, 0.58) : new Color3(0.68, 0.74, 0.80);
     skyLight.diffuse = Color3.Lerp(overcastTint, daylightTint, Math.max(0.12, daylightBlend) * (1 - cloudDim * 0.55));
+    if (weatherIsStormy && flightNow >= nextLightningAt) {
+      lightningFlashUntil = flightNow + 170;
+      nextLightningAt = flightNow + 8500 + Math.random() * 9000;
+    }
+    const lightningBlend = weatherIsStormy ? Math.max(0, (lightningFlashUntil - flightNow) / 170) : 0;
+    if (lightningBlend > 0) {
+      skyLight.intensity += lightningBlend * 0.95;
+      skyLight.diffuse = Color3.Lerp(skyLight.diffuse, new Color3(0.88, 0.92, 1), lightningBlend * 0.82);
+    }
     skyLight.groundColor = weatherIsStormy ? new Color3(0.12, 0.15, 0.19) : new Color3(0.24, 0.28, 0.30);
     const nightLightBlend = Math.max(0, Math.min(1, 1 - daylightBlend));
     const cityLightsActive = nightLightBlend > 0.18;
