@@ -55,8 +55,8 @@ function flightPlanner() {
     <form id="flight-form" class="flight-form"><label>Departure airport<select id="departure"><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
     <label>Arrival airport<select id="arrival"><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
     <label>Aircraft family<select id="aircraft"><option>Airbus A320 family · planned</option><option>Boeing 737 family · planned</option><option>Airbus A330 family · planned</option><option>Boeing 777 family · planned</option></select></label>
-    <button class="primary-button" type="submit">Save local draft <span>↗</span></button></form><p class="form-hint">Draft ini hanya tersimpan di tampilan saat ini; cloud save belum tersedia.</p></article>
-    <aside class="panel route-preview"><div class="eyebrow">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then save a local draft.</div></aside></section>`;
+    <button class="primary-button" type="submit">Prepare flight briefing <span>↗</span></button></form><p class="form-hint">Briefing game dibuat dari pilihan lokal; tidak memakai data operasional dunia nyata.</p></article>
+    <aside class="panel route-preview"><div class="eyebrow">FLIGHT BRIEFING</div><div class="briefing-summary"><div class="briefing-route"><span id="from-code">WIII</span><b>→</b><span id="to-code">WARR</span></div><div class="briefing-aircraft" id="briefing-aircraft">AIRBUS A320 FAMILY</div><div class="briefing-grid"><div><small>GAME WEATHER</small><strong id="briefing-weather">Clear</strong></div><div><small>WORLD TIME</small><strong id="briefing-time">Day</strong></div><div><small>ROUTE LENGTH</small><strong id="briefing-distance">3 waypoints</strong></div><div><small>MISSION</small><strong>Free flight</strong></div></div></div><div class="eyebrow briefing-subhead">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then save a local draft.</div></aside></section>`;
 }
 
 function hangar() {
@@ -116,7 +116,16 @@ function setSection(section: Section) {
         if (status) status.textContent = "Departure dan arrival harus berbeda.";
         return;
       }
-      if (status) status.textContent = "Local draft prepared: " + departure?.value + " → " + arrival?.value + ". Belum dikirim ke server.";
+      const aircraft = document.querySelector<HTMLSelectElement>("#aircraft");
+      const aircraftName = aircraft?.selectedOptions[0]?.textContent?.replace(" · planned", "") || "Aircraft";
+      const weather = ["Clear", "Cloudy", "Light rain"][Math.floor(Math.random() * 3)];
+      const time = ["Day", "Sunset", "Night"][Math.floor(Math.random() * 3)];
+      const setText = (id: string, value: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = value; };
+      setText("#briefing-aircraft", aircraftName.toUpperCase());
+      setText("#briefing-weather", weather);
+      setText("#briefing-time", time);
+      setText("#briefing-distance", "3 waypoints");
+      if (status) status.textContent = "Flight briefing ready: " + departure?.value + " → " + arrival?.value + ". Game scenario only.";
     });
   }
 }
