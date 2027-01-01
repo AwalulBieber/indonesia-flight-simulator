@@ -34,6 +34,7 @@ export function mountPrototype(): () => void {
   const weatherLocation = airportWorldLocations[weatherAirportCode] || airportWorldLocations.WIII;
   let worldWeatherCode = -1;
   let worldWindSpeed = 0;
+  let worldCloudCover = 0;
   let turbulenceStrength = 0;
   let weatherRefreshTimer = 0;
   const weatherLabel = (code: number) => {
@@ -66,14 +67,15 @@ export function mountPrototype(): () => void {
   const refreshWorldWeather = async () => {
     if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
     try {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto";
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,cloud_cover&timezone=auto";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number } };
+      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number; cloud_cover?: number } };
       const current = data.current;
       if (!current || typeof current.weather_code !== "number") throw new Error("Weather data unavailable");
       worldWeatherCode = current.weather_code;
       worldWindSpeed = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : 0;
+      worldCloudCover = typeof current.cloud_cover === "number" ? Math.max(0, Math.min(100, current.cloud_cover)) : (current.weather_code === 0 ? 5 : 55);
       const label = weatherLabel(worldWeatherCode);
       turbulenceStrength = label === "THUNDERSTORM" ? 5 : worldWindSpeed >= 35 ? 4 : label === "RAIN" || label === "SHOWERS" || worldWindSpeed >= 20 ? 2.5 : worldWindSpeed >= 12 ? 1 : 0;
       if (weatherElement) weatherElement.textContent = "WEATHER · " + label;
@@ -87,6 +89,7 @@ export function mountPrototype(): () => void {
       if (weatherElement) weatherElement.textContent = "WEATHER · DATA UNAVAILABLE";
       if (temperatureElement) temperatureElement.textContent = "--°C";
       worldWindSpeed = 0;
+      worldCloudCover = 0;
       turbulenceStrength = 0;
       const windElement = document.querySelector<HTMLElement>("#world-wind");
       if (windElement) windElement.textContent = "WIND · --";
@@ -123,23 +126,29 @@ export function mountPrototype(): () => void {
   const roadMat = material("osm-road-material", new Color3(0.20, 0.24, 0.27), 0.95);
   const vegetationMat = material("osm-vegetation-material", new Color3(0.10, 0.31, 0.19), 1);
   const waterMat = material("osm-water-material", new Color3(0.06, 0.29, 0.43), 0.4);
-  // Lightweight live-weather visuals: cloud clusters and rain streaks are driven by the latest weather API response.
-  const cloudMat = material("live-weather-cloud", new Color3(0.72, 0.77, 0.81), 0.95);
-  cloudMat.alpha = 0.72;
-  cloudMat.disableLighting = true;
-  const cloudLayers: TransformNode[] = [];
-  for (let i = 0; i < 7; i++) {
-    const layer = new TransformNode("live-cloud-layer-" + i, scene);
-    layer.position.set(-38 + (i % 4) * 25, 17 + (i % 3) * 2, -35 + Math.floor(i / 4) * 48);
-    for (let j = 0; j < 3; j++) {
-      const puff = MeshBuilder.CreateSphere("live-cloud-puff", { diameter: 9 + j * 2, segments: 8 }, scene);
-      puff.parent = layer;
-      puff.position.set((j - 1) * 4.2, (j % 2) * 0.8, (j % 2) * 1.5);
-      puff.scaling.y = 0.34;
-      puff.material = cloudMat;
+  // Three lightweight 3D cloud bands; coverage and drift follow live local weather.
+  const cloudBands = [
+    { altitude: 18, size: 1.0, drift: 1.0, color: new Color3(0.76, 0.81, 0.85), nodes: [] as TransformNode[] },
+    { altitude: 25, size: 1.35, drift: 0.68, color: new Color3(0.66, 0.72, 0.78), nodes: [] as TransformNode[] },
+    { altitude: 32, size: 1.7, drift: 0.42, color: new Color3(0.57, 0.64, 0.71), nodes: [] as TransformNode[] }
+  ];
+  cloudBands.forEach((band, bandIndex) => {
+    const bandMat = material("live-cloud-band-" + bandIndex, band.color, 1);
+    bandMat.alpha = 0.68;
+    bandMat.disableLighting = true;
+    for (let i = 0; i < 4; i++) {
+      const layer = new TransformNode("live-cloud-band-" + bandIndex + "-cluster-" + i, scene);
+      layer.position.set(-42 + i * 28 + bandIndex * 5, band.altitude, -38 + (i % 2) * 54 + bandIndex * 7);
+      for (let j = 0; j < 3; j++) {
+        const puff = MeshBuilder.CreateSphere("live-cloud-puff", { diameter: 8 + j * 2, segments: 7 }, scene);
+        puff.parent = layer;
+        puff.position.set((j - 1) * 4.2 * band.size, (j % 2) * 0.7, (j % 2) * 1.4);
+        puff.scaling.set(band.size, 0.32 * band.size, band.size * 0.82);
+        puff.material = bandMat;
+      }
+      band.nodes.push(layer);
     }
-    cloudLayers.push(layer);
-  }
+  });
   const rainMat = material("live-rain-streak", new Color3(0.55, 0.72, 0.86), 0.25);
   rainMat.disableLighting = true;
   rainMat.alpha = 0.55;
@@ -1652,15 +1661,19 @@ export function mountPrototype(): () => void {
         flightStatus(activeGameFailure.title + " · game event");
       }
     }
-    const weatherIsCloudy = worldWeatherCode >= 1 && worldWeatherCode <= 3;
     const weatherIsFoggy = worldWeatherCode >= 45 && worldWeatherCode <= 48;
     const weatherIsWet = (worldWeatherCode >= 51 && worldWeatherCode <= 67) || (worldWeatherCode >= 80 && worldWeatherCode <= 82) || worldWeatherCode >= 95;
     const weatherIsStormy = worldWeatherCode >= 95;
-    const weatherHasClouds = weatherIsCloudy || weatherIsFoggy || weatherIsWet;
-    for (const cloud of cloudLayers) {
-      cloud.setEnabled(weatherHasClouds);
-      cloud.position.x += delta * (0.18 + worldWindSpeed * 0.012);
-      if (cloud.position.x > 52) cloud.position.x = -52;
+    const cloudCoverage = weatherIsFoggy ? Math.max(worldCloudCover, 70) : weatherIsWet ? Math.max(worldCloudCover, 78) : worldCloudCover;
+    const visibleClusters = Math.round((cloudCoverage / 100) * 12);
+    let cloudIndex = 0;
+    for (const band of cloudBands) {
+      for (const cloud of band.nodes) {
+        cloud.setEnabled(cloudIndex < visibleClusters);
+        cloud.position.x += delta * (0.12 + worldWindSpeed * 0.009) * band.drift;
+        if (cloud.position.x > 54) cloud.position.x = -54;
+        cloudIndex++;
+      }
     }
     for (const drop of rainDrops) {
       drop.isVisible = weatherIsWet;
