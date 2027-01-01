@@ -64,9 +64,13 @@ export function mountPrototype(): () => void {
     skyLight.intensity = daylight ? 0.62 + (1 - twilight) * 0.33 : 0.14 + twilight * 0.22;
     const nightSky = new Color3(0.012, 0.025, 0.055);
     const daySky = new Color3(0.30, 0.52, 0.68);
-    const twilightSky = new Color3(0.48, 0.30, 0.29);
-    const baseSky = Color3.Lerp(nightSky, daySky, daylight ? Math.min(1, localHour < 7 ? (localHour - 6) : localHour > 17 ? (18 - localHour) : 1) : 0);
-    scene.clearColor = Color3.Lerp(baseSky, twilightSky, twilight * 0.62).toColor4(1);
+    const dawnSky = new Color3(0.78, 0.42, 0.30);
+    const duskSky = new Color3(0.68, 0.31, 0.27);
+    const daylightAmount = daylight ? Math.max(0, Math.min(1, localHour < 7 ? localHour - 6 : localHour > 17 ? 18 - localHour : 1)) : 0;
+    const baseSky = Color3.Lerp(nightSky, daySky, daylightAmount);
+    const warmSky = localHour < 12 ? dawnSky : duskSky;
+    const twilightColor = Color3.Lerp(baseSky, warmSky, Math.min(1, twilight * 0.78));
+    scene.clearColor = Color3.Lerp(baseSky, twilightColor, twilight).toColor4(1);
   };
   const refreshWorldWeather = async () => {
     if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
