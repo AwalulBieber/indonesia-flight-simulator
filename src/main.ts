@@ -1,6 +1,6 @@
 import "./style.css";
 
-type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype";
+type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype" | "flightlog";
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
@@ -8,6 +8,7 @@ const sections: { id: Section; label: string; icon: string }[] = [
   { id: "academy", label: "Academy", icon: "◎" },
   { id: "multiplayer", label: "Multiplayer", icon: "⌘" },
   { id: "prototype", label: "3D lab", icon: "◈" },
+  { id: "flightlog", label: "Flight log", icon: "▤" },
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -75,14 +76,30 @@ function prototype() {
     <aside class="panel prototype-info"><div class="eyebrow">TEST OBJECTIVES</div><h2>Device evaluation</h2><ul class="service-list"><li><span>WebGL rendering</span><b>ACTIVE</b></li><li><span>Camera interaction</span><b>ACTIVE</b></li><li><span>Basic lighting</span><b>ACTIVE</b></li><li><span>Mobile performance</span><b>MEASURE</b></li></ul><div class="preview-note">Engine belum dikunci. Hasil uji di Android akan dibandingkan sebelum keputusan final.</div></aside></section>`;
 }
 
+
+function flightlog() {
+  let entries: Array<{destination?: string; airport?: string; durationSeconds?: number; completedAt?: string}> = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem("ifs-flight-log-v1") || "[]");
+    if (Array.isArray(stored)) entries = stored;
+  } catch { entries = []; }
+  const rows = entries.length ? entries.map((entry, index) => {
+    const date = entry.completedAt ? new Date(entry.completedAt) : null;
+    const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleString("id-ID", {dateStyle:"medium",timeStyle:"short"}) : "Tanggal tidak tersedia";
+    const duration = Math.max(0, Math.floor(entry.durationSeconds || 0));
+    return `<article class="flight-log-row"><div class="flight-log-index">${String(index + 1).padStart(2,"0")}</div><div class="flight-log-route"><strong>${entry.destination || "Tujuan tidak diketahui"}</strong><span>${entry.airport || "—"} · ${dateText}</span></div><div class="flight-log-duration"><strong>${Math.floor(duration / 60)}m ${duration % 60}s</strong><span>DURATION</span></div></article>`;
+  }).join("") : '<div class="flight-log-empty"><strong>No flights recorded</strong><span>Penerbangan yang sudah selesai akan muncul di sini.</span></div>';
+  return `<section class="page-intro"><div class="eyebrow">PILOT RECORDS</div><h1>Flight <span>log.</span></h1><p>Riwayat penerbangan yang selesai dan tersimpan di perangkat ini.</p></section><section class="panel flight-log-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT FLIGHTS</div><h2>${entries.length} recorded flight${entries.length === 1 ? "" : "s"}</h2></div><span class="status-label">LOCAL SAVE</span></div><div class="flight-log-list">${rows}</div><p class="form-hint">Riwayat ini tersimpan secara lokal di perangkat dan belum disinkronkan ke akun online.</p></section>`;
+}
+
 function multiplayer() {
   return `<section class="page-intro"><div class="eyebrow">SHARED AIRSPACE</div><h1>Online <span>world.</span></h1><p>Fondasi multiplayer direncanakan menggunakan satu ekosistem dunia dengan sinkronisasi server.</p></section><section class="multiplayer-grid"><article class="panel online-status"><div class="eyebrow">CONNECTION STATUS</div><div class="large-status"><i class="status-dot amber"></i> Not connected</div><p>Belum ada server multiplayer yang dikonfigurasi. Status ini bukan gangguan koneksi perangkat.</p></article><article class="panel online-status"><div class="eyebrow">PLANNED SERVICES</div><ul class="service-list"><li><span>World synchronization</span><b>PLANNED</b></li><li><span>Human ATC</span><b>PLANNED</b></li><li><span>AI traffic</span><b>PLANNED</b></li><li><span>Voice communication</span><b>PLANNED</b></li></ul></article></section>`;
 }
 
-const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype};
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype, flightlog};
 let stopPrototype: (() => void) | undefined;
 function setSection(section: Section, startFlight = false) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
   stopPrototype?.();
