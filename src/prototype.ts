@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 
 export function mountPrototype(): () => void {
   const canvas = document.querySelector<HTMLCanvasElement>("#sim-canvas");
@@ -246,15 +246,19 @@ export function mountPrototype(): () => void {
   const instrumentPanel = MeshBuilder.CreateBox("instrument-panel", { width: 2.65, height: 0.68, depth: 0.32 }, scene);
   instrumentPanel.position.set(3.4, 2.48, 0.95);
   instrumentPanel.material = panelMat;
-  const instrumentScreens: Array<{ screen: ReturnType<typeof MeshBuilder.CreateBox>; accent: ReturnType<typeof MeshBuilder.CreateBox> }> = [];
+  const instrumentScreens: Array<{ screen: ReturnType<typeof MeshBuilder.CreateBox>; accent: ReturnType<typeof MeshBuilder.CreateBox>; texture: DynamicTexture }> = [];
   for (const x of [2.72, 3.4, 4.08]) {
     const display = MeshBuilder.CreateBox("instrument-display", { width: 0.52, height: 0.38, depth: 0.035 }, scene);
     display.position.set(x, 2.5, 0.775);
-    display.material = screenMat;
+    const displayTexture = new DynamicTexture("instrument-data-" + x, { width: 512, height: 384 }, scene, false);
+    const displayMaterial = new StandardMaterial("instrument-data-material-" + x, scene);
+    displayMaterial.diffuseTexture = displayTexture;
+    displayMaterial.emissiveColor = new Color3(0.015, 0.055, 0.07);
+    display.material = displayMaterial;
     const displayGlow = MeshBuilder.CreateBox("display-accent", { width: 0.34, height: 0.018, depth: 0.012 }, scene);
     displayGlow.position.set(x, 2.38, 0.75);
     displayGlow.material = accentMat;
-    instrumentScreens.push({ screen: display, accent: displayGlow });
+    instrumentScreens.push({ screen: display, accent: displayGlow, texture: displayTexture });
   }
   for (const x of [2.75, 4.05]) {
     const seatBase = MeshBuilder.CreateBox("pilot-seat-base", { width: 0.72, height: 0.18, depth: 0.72 }, scene);
@@ -734,10 +738,43 @@ export function mountPrototype(): () => void {
     const isOn = (label: string) => cockpitSwitches.find(item => item.label === label)?.enabled === true;
     const powered = isOn("MASTER") && isOn("BATTERY");
     const screensOn = powered && isOn("AVIONICS") && isOn("DISPLAY");
-    instrumentScreens.forEach(({ screen, accent }) => {
-      const screenMaterial = (screen.material || screenMat).clone("screen-state-" + (screensOn ? "on" : "off"));
+    instrumentScreens.forEach(({ screen, accent, texture }, index) => {
+      const ctx = texture.getContext();
+      ctx.clearRect(0, 0, 512, 384);
+      ctx.fillStyle = "#06131c";
+      ctx.fillRect(0, 0, 512, 384);
+      if (screensOn) {
+        const speed = Math.round(flightThrottle * 320);
+        const heading = Math.round((180 + flightSteering * 45 + 360) % 360);
+        const altitude = Math.round(1200 + Math.max(0, flightOffset.z * -8));
+        ctx.fillStyle = "#42d9ed";
+        ctx.font = "bold 25px Arial";
+        ctx.fillText(index === 0 ? "FLIGHT DATA" : index === 1 ? "NAV DISPLAY" : "ENGINE STATUS", 22, 42);
+        ctx.strokeStyle = "#247b8b";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(20, 58); ctx.lineTo(492, 58); ctx.stroke();
+        ctx.fillStyle = "#e5faff";
+        ctx.font = "bold 52px Arial";
+        if (index === 0) {
+          ctx.fillText(String(speed), 24, 145);
+          ctx.font = "20px Arial"; ctx.fillText("SIM SPEED", 26, 178);
+          ctx.font = "bold 38px Arial"; ctx.fillText(String(altitude), 24, 260);
+          ctx.font = "20px Arial"; ctx.fillText("ALTITUDE", 26, 292);
+        } else if (index === 1) {
+          ctx.fillText(String(heading).padStart(3, "0") + "°", 24, 145);
+          ctx.font = "20px Arial"; ctx.fillText("HEADING", 26, 178);
+          ctx.font = "bold 34px Arial"; ctx.fillText(flightActive ? "ACTIVE" : "STANDBY", 24, 260);
+          ctx.font = "20px Arial"; ctx.fillText("SIM MODE", 26, 292);
+        } else {
+          ctx.fillText(flightThrottle > 0 ? "RUN" : "IDLE", 24, 145);
+          ctx.font = "20px Arial"; ctx.fillText("ENGINE", 26, 178);
+          ctx.font = "bold 34px Arial"; ctx.fillText(Math.round(flightThrottle * 100) + "%", 24, 260);
+          ctx.font = "20px Arial"; ctx.fillText("THROTTLE", 26, 292);
+        }
+      }
+      texture.update();
+      const screenMaterial = screen.material as StandardMaterial;
       screenMaterial.emissiveColor = screensOn ? new Color3(0.015, 0.32, 0.42) : new Color3(0, 0, 0);
-      screen.material = screenMaterial;
       const accentMaterial = (accent.material || accentMat).clone("screen-accent-state-" + (screensOn ? "on" : "off"));
       accentMaterial.emissiveColor = screensOn ? new Color3(0.05, 0.65, 0.78) : new Color3(0, 0, 0);
       accent.material = accentMaterial;
@@ -1225,6 +1262,7 @@ export function mountPrototype(): () => void {
       flightVisualParts.forEach(mesh => { mesh.position.addInPlace(movement); mesh.rotation.z = -flightSteering * 0.22; });
       camera.setTarget(target.add(flightOffset));
     }
+    if (flightActive && flightThrottle > 0) refreshCockpitSystems();
     scene.render();
     frameCount++;
     const now = performance.now();
