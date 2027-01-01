@@ -85,8 +85,6 @@ function flightPlanner() {
   const available = aircraftCatalog.filter(item => owned.includes(item.id));
   const active = available.find(item => item.id === profile.activeAircraft) || available[0] || aircraftCatalog[0];
   const aircraftOptions = available.map(item => `<option value="${item.id}" ${item.id === active.id ? "selected" : ""}>${item.name}</option>`).join("");
-  const aircraftPhotos: Record<string,string> = {"A320":"https://cdn.mos.cms.futurecdn.net/v2/t%3A0%2Cl%3A250%2Ccw%3A1500%2Cch%3A1125%2Cq%3A80%2Cw%3D1500/x9o5Vvcnbv42orDfjujJaW.jpg","B737":"https://images.unsplash.com/photo-1717381992957-470c50329925?auto=format&fit=crop&fm=jpg&q=80&w=1600","A330":"https://cdn1.matadornetwork.com/blogs/1/2024/06/turkish-airlines-denver-istanbul.jpg","B777":"https://dubaipoints.ae/images/stock/news-emirates-skywards-season-of-rewards-2026.jpg"};
-  const airportPhotos: Record<string,string> = {"WIII":"https://upload.wikimedia.org/wikipedia/commons/2/28/Soekarno-Hatta_Airport_aerial_view.jpg","WARR":"https://img.inews.co.id/files/networks/2026/01/17/d1670_pesawat.jpg","WADD":"https://awsimages.detik.net.id/community/media/visual/2016/03/06/f13c25ac-34e6-4def-aed3-895a5048b6c9.jpg?w=1200","WIMM":"https://radarbanyumas.disway.id/upload/dd23cec3a8769056425b67e4ea405b65.jpg","WALL":"https://bandaraonline.com/wp-content/uploads/2011/04/bandara-sultan-hasanudin2-scaled.jpg","WAHI":"https://forum.worldofairports.com/uploads/default/optimized/3X/c/7/c71492bee5450e57d68d3822163b58bf223d5ae5_2_1024x639.jpeg"};
   return `<section class="page-intro"><div class="eyebrow">ROUTE WORKSPACE</div><h1>Flight <span>planner.</span></h1><p>Buat draft rute menggunakan pesawat yang sudah dimiliki di Hangar.</p></section>
     <section class="planner-layout"><article class="panel planner-panel"><div class="panel-heading"><div><div class="eyebrow">NEW FLIGHT</div><h2>Journey details</h2></div><span class="status-label">LOCAL DRAFT</span></div>
     <form id="flight-form" class="flight-form"><div class="photo-choice-grid">
@@ -454,7 +452,7 @@ function setSection(section: Section, startFlight = false) {
       const photo = document.querySelector<HTMLImageElement>("#planner-aircraft-photo");
       const name = document.querySelector<HTMLElement>("#planner-aircraft-name");
       if (photo) { photo.src = aircraftPhotoMap[id] || ""; photo.alt = aircraftNameById[id] || "Aircraft"; }
-      if (name) name.textContent = aircraftCatalog.find(item => item.id === id)?.name || "Aircraft";
+      if (name) name.textContent = aircraftNameById[id] || "Aircraft";
     });
     updateRoute();
     document.querySelector("#flight-form")?.addEventListener("submit", event => {
