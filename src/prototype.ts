@@ -89,6 +89,8 @@ export function mountPrototype(): () => void {
       turbulenceStrength = label === "THUNDERSTORM" ? 5 : worldWindSpeed >= 35 ? 4 : label === "RAIN" || label === "SHOWERS" || worldWindSpeed >= 20 ? 2.5 : worldWindSpeed >= 12 ? 1 : 0;
       if (weatherElement) weatherElement.textContent = "WEATHER · " + label;
       if (temperatureElement) temperatureElement.textContent = typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) + "°C" : "--°C";
+      const cloudElement = document.querySelector<HTMLElement>("#world-cloud-cover");
+      if (cloudElement) cloudElement.textContent = "CLOUD · " + Math.round(worldCloudCover) + "%";
       const windElement = document.querySelector<HTMLElement>("#world-wind");
       if (windElement) windElement.textContent = "WIND · " + Math.round(worldWindSpeed) + " KM/H";
       const windDirection = typeof current.wind_direction_10m === "number" ? current.wind_direction_10m : null;
@@ -104,6 +106,8 @@ export function mountPrototype(): () => void {
       scene.fogColor = new Color3(0.48, 0.57, 0.63);
     } catch {
       if (weatherElement) weatherElement.textContent = "WEATHER · DATA UNAVAILABLE";
+      const cloudElement = document.querySelector<HTMLElement>("#world-cloud-cover");
+      if (cloudElement) cloudElement.textContent = "CLOUD · --";
       if (temperatureElement) temperatureElement.textContent = "--°C";
       worldWindSpeed = 0;
       worldCloudCover = 0;
