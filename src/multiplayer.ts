@@ -146,6 +146,24 @@ async function connectToRoom(code: string) {
       roomPlayers = Array.from(unique.values());
       updateRoomView();
     })
+    .on("broadcast", { event: "aircraft-state" }, ({ payload }) => {
+      const state = payload as Partial<SharedAircraftState>;
+      if (!state || typeof state.playerId !== "string" || state.playerId === playerId) return;
+      if (![state.x, state.y, state.z, state.heading].every(value => typeof value === "number" && Number.isFinite(value))) return;
+      const safeState: SharedAircraftState = {
+        playerId: state.playerId,
+        name: typeof state.name === "string" ? state.name.slice(0, 24) : "Pilot",
+        role: typeof state.role === "string" ? state.role.slice(0, 24) : "Pilot",
+        airport: typeof state.airport === "string" ? state.airport.slice(0, 8) : "WIII",
+        x: Math.max(-10000, Math.min(10000, state.x as number)),
+        y: Math.max(-1000, Math.min(10000, state.y as number)),
+        z: Math.max(-10000, Math.min(10000, state.z as number)),
+        heading: (state.heading as number) % 360,
+        airborne: Boolean(state.airborne),
+        updatedAt: typeof state.updatedAt === "number" ? state.updatedAt : Date.now()
+      };
+      aircraftStateListeners.forEach(listener => listener(safeState));
+    })
     .on("broadcast", { event: "chat" }, ({ payload }) => {
       const item = payload as Partial<ChatMessage>;
       if (!item || typeof item.text !== "string" || typeof item.senderId !== "string") return;
@@ -172,6 +190,41 @@ async function connectToRoom(code: string) {
       }
       updateRoomView();
     });
+}
+
+
+export type SharedAircraftState = {
+  playerId: string;
+  name: string;
+  role: string;
+  airport: string;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  airborne: boolean;
+  updatedAt: number;
+};
+
+const aircraftStateListeners = new Set<(state: SharedAircraftState) => void>();
+
+export function onSharedAircraftState(listener: (state: SharedAircraftState) => void) {
+  aircraftStateListeners.add(listener);
+  return () => aircraftStateListeners.delete(listener);
+}
+
+export function sendSharedAircraftState(state: Omit<SharedAircraftState, "playerId" | "name" | "role" | "airport" | "updatedAt">) {
+  if (!roomChannel || connectionStatus !== "Terhubung · realtime aktif") return;
+  const player = currentPlayer();
+  const payload: SharedAircraftState = {
+    ...state,
+    playerId,
+    name: player.name,
+    role: player.role,
+    airport: player.airport,
+    updatedAt: Date.now()
+  };
+  void roomChannel.send({ type: "broadcast", event: "aircraft-state", payload });
 }
 
 export function renderMultiplayer() {
