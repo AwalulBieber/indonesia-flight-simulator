@@ -83,7 +83,12 @@ function flightlog() {
     const stored = JSON.parse(localStorage.getItem("ifs-flight-log-v1") || "[]");
     if (Array.isArray(stored)) entries = stored;
   } catch { entries = []; }
-  const totalSeconds = entries.reduce((sum, entry) => sum + Math.max(0, Math.floor(entry.durationSeconds || 0)), 0);
+  let profile: {xp?: number; completedFlights?: number; totalSeconds?: number} = {};
+  try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+  const xp = Math.max(0, Math.floor(profile.xp || 0));
+  const level = Math.floor(xp / 500) + 1;
+  const levelProgress = xp % 500;
+  const totalSeconds = Math.max(entries.reduce((sum, entry) => sum + Math.max(0, Math.floor(entry.durationSeconds || 0)), 0), Math.floor(profile.totalSeconds || 0));
   const destinationCounts = entries.reduce<Record<string, number>>((counts, entry) => {
     const name = entry.destination || "Unknown";
     counts[name] = (counts[name] || 0) + 1;
@@ -96,7 +101,7 @@ function flightlog() {
     const duration = Math.max(0, Math.floor(entry.durationSeconds || 0));
     return `<article class="flight-log-row"><div class="flight-log-index">${String(index + 1).padStart(2,"0")}</div><div class="flight-log-route"><strong>${entry.destination || "Tujuan tidak diketahui"}</strong><span>${entry.airport || "—"} · ${dateText}</span></div><div class="flight-log-duration"><strong>${Math.floor(duration / 60)}m ${duration % 60}s</strong><span>DURATION</span></div></article>`;
   }).join("") : '<div class="flight-log-empty"><strong>No flights recorded</strong><span>Penerbangan yang sudah selesai akan muncul di sini.</span></div>';
-  return `<section class="page-intro"><div class="eyebrow">PILOT RECORDS</div><h1>Flight <span>log.</span></h1><p>Riwayat penerbangan yang selesai dan tersimpan di perangkat ini.</p></section><section class="stats-grid flight-log-stats"><article class="stat-card"><span class="stat-label">COMPLETED FLIGHTS</span><strong>${entries.length}</strong><small>Total penerbangan tercatat</small></article><article class="stat-card"><span class="stat-label">SIMULATED AIR TIME</span><strong>${Math.floor(totalSeconds / 3600)}h ${Math.floor((totalSeconds % 3600) / 60)}m</strong><small>Akumulasi durasi</small></article><article class="stat-card"><span class="stat-label">TOP DESTINATION</span><strong>${favoriteDestination}</strong><small>Tujuan paling sering</small></article></section><section class="panel flight-log-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT FLIGHTS</div><h2>${entries.length} recorded flight${entries.length === 1 ? "" : "s"}</h2></div><span class="status-label">LOCAL SAVE</span></div><div class="flight-log-list">${rows}</div><p class="form-hint">Riwayat ini tersimpan secara lokal di perangkat dan belum disinkronkan ke akun online.</p></section>`;
+  return `<section class="page-intro"><div class="eyebrow">PILOT RECORDS</div><h1>Flight <span>log.</span></h1><p>Riwayat penerbangan yang selesai dan tersimpan di perangkat ini.</p></section><section class="pilot-level-card"><div><div class="eyebrow">PILOT PROGRESSION</div><div class="pilot-level-title"><strong>LEVEL ${level}</strong><span>${xp} XP</span></div><p>${levelProgress} / 500 XP menuju Level ${level + 1}</p><div class="pilot-xp-track"><i style="width:${levelProgress / 5}%"></i></div></div><div class="pilot-level-emblem">✦</div></section><section class="stats-grid flight-log-stats"><article class="stat-card"><span class="stat-label">COMPLETED FLIGHTS</span><strong>${profile.completedFlights ?? entries.length}</strong><small>Total penerbangan selesai</small></article><article class="stat-card"><span class="stat-label">SIMULATED AIR TIME</span><strong>${Math.floor(totalSeconds / 3600)}h ${Math.floor((totalSeconds % 3600) / 60)}m</strong><small>Akumulasi durasi</small></article><article class="stat-card"><span class="stat-label">TOP DESTINATION</span><strong>${favoriteDestination}</strong><small>Tujuan paling sering</small></article></section><section class="panel flight-log-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT FLIGHTS</div><h2>${entries.length} recorded flight${entries.length === 1 ? "" : "s"}</h2></div><span class="status-label">LOCAL SAVE</span></div><div class="flight-log-list">${rows}</div><p class="form-hint">Riwayat ini tersimpan secara lokal di perangkat dan belum disinkronkan ke akun online.</p></section>`;
 }
 
 function multiplayer() {
