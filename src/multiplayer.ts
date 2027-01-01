@@ -64,7 +64,6 @@ async function makeVoicePeer(id: string) {
     if (!audio) {
       audio = document.createElement("audio");
       audio.autoplay = true;
-      audio.playsInline = true;
       audio.dataset.voicePeer = id;
       document.body.appendChild(audio);
       voiceAudio.set(id, audio);
