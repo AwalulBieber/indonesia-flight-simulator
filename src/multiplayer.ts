@@ -21,6 +21,124 @@ type RoomPlayer = {
 type AtcEvent = { id: string; senderId: string; sender: string; airport: string; kind: "request" | "instruction"; text: string; sentAt: number };
 let atcEvents: AtcEvent[] = [];
 
+type VoiceSignal = { from: string; to: string; description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
+let localVoiceStream: MediaStream | null = null;
+const voicePeers = new Map<string, RTCPeerConnection>();
+const voiceCandidates = new Map<string, RTCIceCandidateInit[]>();
+let voiceMuted = false;
+let voiceStatus = "Voice belum aktif";
+const voiceAudio = new Map<string, HTMLAudioElement>();
+
+function renderVoice() {
+  const status = document.querySelector<HTMLElement>("#mp-voice-status");
+  const button = document.querySelector<HTMLButtonElement>("#mp-voice-toggle");
+  const mute = document.querySelector<HTMLButtonElement>("#mp-voice-mute");
+  if (status) status.textContent = voiceStatus;
+  if (button) button.textContent = localVoiceStream ? "Keluar voice" : "Aktifkan voice";
+  if (mute) {
+    mute.hidden = !localVoiceStream;
+    mute.textContent = voiceMuted ? "Nyalakan mic" : "Mute mic";
+  }
+}
+function sendVoiceSignal(event: string, payload: VoiceSignal) {
+  if (roomChannel) void roomChannel.send({ type: "broadcast", event, payload });
+}
+function closeVoicePeer(id: string) {
+  voicePeers.get(id)?.close();
+  voicePeers.delete(id);
+  voiceCandidates.delete(id);
+  voiceAudio.get(id)?.remove();
+  voiceAudio.delete(id);
+}
+async function makeVoicePeer(id: string) {
+  if (!localVoiceStream || !roomChannel || voicePeers.has(id)) return voicePeers.get(id);
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+  voicePeers.set(id, pc);
+  localVoiceStream.getTracks().forEach(track => pc.addTrack(track, localVoiceStream!));
+  pc.onicecandidate = event => {
+    if (event.candidate) sendVoiceSignal("voice-ice", { from: playerId, to: id, candidate: event.candidate.toJSON() });
+  };
+  pc.ontrack = event => {
+    let audio = voiceAudio.get(id);
+    if (!audio) {
+      audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.dataset.voicePeer = id;
+      document.body.appendChild(audio);
+      voiceAudio.set(id, audio);
+    }
+    audio.srcObject = event.streams[0];
+    void audio.play().catch(() => { voiceStatus = "Izinkan audio untuk mendengar pemain lain"; renderVoice(); });
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed" || pc.connectionState === "closed") closeVoicePeer(id);
+  };
+  return pc;
+}
+async function startVoice() {
+  if (!roomChannel) return;
+  try {
+    localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    voiceMuted = false;
+    voiceStatus = "Mic aktif · menghubungkan pemain";
+    localVoiceStream.getAudioTracks().forEach(track => track.enabled = true);
+    renderVoice();
+    await roomChannel.send({ type: "broadcast", event: "voice-join", payload: { from: playerId } });
+    for (const player of roomPlayers) {
+      if (player.playerId !== playerId && player.playerId > playerId) {
+        const pc = await makeVoicePeer(player.playerId);
+        if (pc) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          sendVoiceSignal("voice-offer", { from: playerId, to: player.playerId, description: pc.localDescription || undefined });
+        }
+      }
+    }
+  } catch {
+    voiceStatus = "Mic tidak tersedia atau izin mikrofon ditolak";
+    stopVoice();
+    renderVoice();
+  }
+}
+function stopVoice() {
+  localVoiceStream?.getTracks().forEach(track => track.stop());
+  localVoiceStream = null;
+  for (const id of Array.from(voicePeers.keys())) closeVoicePeer(id);
+  voiceMuted = false;
+  voiceStatus = "Voice belum aktif";
+  renderVoice();
+}
+async function handleVoiceSignal(event: string, payload: VoiceSignal) {
+  if (!payload || payload.to !== playerId || !payload.from || !localVoiceStream) return;
+  const id = payload.from;
+  if (event === "voice-offer" && payload.description) {
+    const pc = await makeVoicePeer(id);
+    if (!pc) return;
+    await pc.setRemoteDescription(payload.description);
+    for (const candidate of voiceCandidates.get(id) || []) await pc.addIceCandidate(candidate);
+    voiceCandidates.delete(id);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    sendVoiceSignal("voice-answer", { from: playerId, to: id, description: pc.localDescription || undefined });
+  } else if (event === "voice-answer" && payload.description) {
+    const pc = voicePeers.get(id);
+    if (pc) {
+      await pc.setRemoteDescription(payload.description);
+      for (const candidate of voiceCandidates.get(id) || []) await pc.addIceCandidate(candidate);
+      voiceCandidates.delete(id);
+    }
+  } else if (event === "voice-ice" && payload.candidate) {
+    const pc = voicePeers.get(id);
+    if (pc?.remoteDescription) await pc.addIceCandidate(payload.candidate);
+    else {
+      const queued = voiceCandidates.get(id) || [];
+      queued.push(payload.candidate);
+      voiceCandidates.set(id, queued);
+    }
+  }
+}
+
 type ChatMessage = {
   id: string;
   senderId: string;
@@ -200,6 +318,24 @@ async function connectToRoom(code: string) {
       };
       aircraftStateListeners.forEach(listener => listener(safeState));
     })
+    .on("broadcast", { event: "voice-join" }, async ({ payload }) => {
+      const from = (payload as { from?: string })?.from;
+      if (from && from !== playerId && localVoiceStream && playerId < from) {
+        const pc = await makeVoicePeer(from);
+        if (pc) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          sendVoiceSignal("voice-offer", { from: playerId, to: from, description: pc.localDescription || undefined });
+        }
+      }
+    })
+    .on("broadcast", { event: "voice-leave" }, ({ payload }) => {
+      const from = (payload as { from?: string })?.from;
+      if (from) closeVoicePeer(from);
+    })
+    .on("broadcast", { event: "voice-offer" }, ({ payload }) => { void handleVoiceSignal("voice-offer", payload as VoiceSignal).catch(() => { voiceStatus = "Koneksi voice gagal"; renderVoice(); }); })
+    .on("broadcast", { event: "voice-answer" }, ({ payload }) => { void handleVoiceSignal("voice-answer", payload as VoiceSignal).catch(() => { voiceStatus = "Koneksi voice gagal"; renderVoice(); }); })
+    .on("broadcast", { event: "voice-ice" }, ({ payload }) => { void handleVoiceSignal("voice-ice", payload as VoiceSignal).catch(() => undefined); })
     .on("broadcast", { event: "atc-event" }, ({ payload }) => {
       const item = payload as Partial<AtcEvent>;
       if (!item || typeof item.text !== "string" || typeof item.senderId !== "string" || typeof item.airport !== "string") return;
@@ -292,6 +428,12 @@ export function renderMultiplayer() {
           <div class="mp-room-stats"><div><strong id="mp-player-count">${roomPlayers.length}</strong><small>PLAYERS ONLINE</small></div><div><strong>Realtime</strong><small>SHARED ROOM</small></div></div>
           <div class="mp-subheading"><strong>Players in room</strong><span>LIVE</span></div><div id="mp-player-list" class="mp-player-list"></div>
           <div class="mp-form-grid mp-update-grid"><label>Peran<select id="mp-role"><option>Pilot</option><option>ATC virtual</option><option>Ground crew</option><option>Penumpang</option></select></label><label>Status<select id="mp-status"><option>Ready</option><option>Di bandara</option><option>Boarding</option><option>Terbang</option><option>Landing</option></select></label><label>Bandara<select id="mp-airport"><option value="WIII">Jakarta · WIII</option><option value="WARR">Surabaya · WARR</option><option value="WADD">Bali · WADD</option><option value="WIMM">Medan · WIMM</option><option value="WALL">Makassar · WALL</option><option value="WAOO">Banjarmasin · WAOO</option><option value="WIOO">Pontianak · WIOO</option><option value="WAKK">Jayapura · WAKK</option></select></label></div>
+          <section class="mp-voice-panel">
+            <div class="panel-heading"><div><div class="eyebrow">LIVE RADIO</div><h2>Voice ATC · Pilot</h2></div><span class="status-label">MIC REQUIRED</span></div>
+            <p id="mp-voice-status" class="form-hint">Voice belum aktif. Aktifkan mikrofon untuk komunikasi langsung.</p>
+            <div class="mp-atc-actions"><button type="button" class="primary-button" id="mp-voice-toggle">Aktifkan voice</button><button type="button" class="camera-button" id="mp-voice-mute" hidden>Mute mic</button></div>
+            <p class="form-hint">Gunakan voice hanya untuk komunikasi gameplay. Jangan bagikan informasi pribadi. Kamu bisa mute atau keluar kapan saja.</p>
+          </section>
           <section id="mp-atc-panel" class="mp-atc-panel">
             <div class="panel-heading"><div><div class="eyebrow">AIR TRAFFIC CONTROL</div><h2>ATC frequency</h2></div><span class="status-label">LIVE</span></div>
             <div id="mp-atc-feed" class="mp-atc-feed"></div>
@@ -346,8 +488,24 @@ export function mountMultiplayer() {
     }
   });
 
+  document.querySelector<HTMLButtonElement>("#mp-voice-toggle")?.addEventListener("click", () => {
+    if (localVoiceStream) {
+      if (roomChannel) void roomChannel.send({ type: "broadcast", event: "voice-leave", payload: { from: playerId } });
+      stopVoice();
+    } else void startVoice();
+  });
+  document.querySelector<HTMLButtonElement>("#mp-voice-mute")?.addEventListener("click", () => {
+    if (!localVoiceStream) return;
+    voiceMuted = !voiceMuted;
+    localVoiceStream.getAudioTracks().forEach(track => track.enabled = !voiceMuted);
+    voiceStatus = voiceMuted ? "Mic dimute" : "Mic aktif";
+    renderVoice();
+  });
+
   document.querySelector<HTMLButtonElement>("#mp-leave-room")?.addEventListener("click", async () => {
     const oldChannel = roomChannel;
+    if (oldChannel && localVoiceStream) void oldChannel.send({ type: "broadcast", event: "voice-leave", payload: { from: playerId } });
+    stopVoice();
     roomChannel = null;
     activeRoomPlayer = null;
     roomCode = "";
@@ -385,4 +543,5 @@ export function mountMultiplayer() {
   document.querySelectorAll<HTMLButtonElement>("[data-atc-request]").forEach(button => button.addEventListener("click", () => broadcastAtc("request", button.dataset.atcRequest || "")));
   document.querySelectorAll<HTMLButtonElement>("[data-atc-instruction]").forEach(button => button.addEventListener("click", () => broadcastAtc("instruction", button.dataset.atcInstruction || "")));
   updateRoomView();
+  renderVoice();
 }
