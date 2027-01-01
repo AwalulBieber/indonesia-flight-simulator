@@ -562,6 +562,43 @@ export function mountPrototype(): () => void {
     serviceTrafficRoutes.push({ root, startX, startZ, endX: i === 0 ? 33 : 20, endZ: i === 0 ? 14.8 : 3.8, delay: i * 1800 });
   }
   // Baggage loader and lightweight moving luggage props for the apron scene.
+  // Lightweight GPU, fuel truck and passenger stairs ground-service units.
+  const groundServiceRoots: TransformNode[] = [];
+  const groundServiceRoutes: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
+  const groundServiceLabels = ["gpu-cart", "fuel-truck", "passenger-stairs"];
+  for (let i = 0; i < 3; i++) {
+    const root = new TransformNode("ground-service-" + groundServiceLabels[i], scene);
+    const startX = [17, 22, 27][i], startZ = [19, 19, 19][i];
+    const body = MeshBuilder.CreateBox("ground-service-body", { width: i === 1 ? 1.9 : 1.35, height: i === 1 ? 1.05 : 0.72, depth: i === 2 ? 2.8 : 2.1 }, scene);
+    body.parent = root; body.position.y = i === 1 ? 0.72 : 0.52; body.material = i === 1 ? vehicleOrange : vehicleWhite;
+    const cab = MeshBuilder.CreateBox("ground-service-cab", { width: 1.1, height: 0.58, depth: 0.85 }, scene);
+    cab.parent = root; cab.position.set(0, i === 1 ? 1.48 : 1.0, -0.48); cab.material = glassMat;
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const wheel = MeshBuilder.CreateCylinder("ground-service-wheel", { height: 0.13, diameter: 0.34, tessellation: 8 }, scene);
+      wheel.parent = root; wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 0.72, 0.28, end * 0.68); wheel.material = darkMat;
+    }
+    if (i === 0) {
+      const cable = MeshBuilder.CreateCylinder("gpu-power-cable", { height: 1.8, diameter: 0.08, tessellation: 8 }, scene);
+      cable.parent = root; cable.rotation.x = Math.PI / 2; cable.position.set(0, 0.62, 1.45); cable.material = darkMat;
+    } else if (i === 1) {
+      const tank = MeshBuilder.CreateCylinder("fuel-truck-tank", { height: 1.5, diameter: 0.85, tessellation: 12 }, scene);
+      tank.parent = root; tank.rotation.z = Math.PI / 2; tank.position.y = 1.45; tank.material = metalMat;
+      const hose = MeshBuilder.CreateCylinder("fuel-hose", { height: 1.2, diameter: 0.07, tessellation: 8 }, scene);
+      hose.parent = root; hose.position.set(1.0, 0.85, 0.35); hose.material = darkMat;
+    } else {
+      const stair = MeshBuilder.CreateBox("passenger-stair-flight", { width: 1.15, height: 1.5, depth: 2.1 }, scene);
+      stair.parent = root; stair.position.set(0, 1.15, 1.25); stair.rotation.x = -0.42; stair.material = metalMat;
+      for (let step = 0; step < 5; step++) {
+        const tread = MeshBuilder.CreateBox("passenger-stair-tread", { width: 1.18, height: 0.07, depth: 0.32 }, scene);
+        tread.parent = root; tread.position.set(0, 0.55 + step * 0.22, 0.55 + step * 0.3); tread.material = vehicleWhite;
+      }
+    }
+    root.position.set(startX, 0, startZ); root.setEnabled(false);
+    groundServiceRoots.push(root);
+    groundServiceRoutes.push({ root, startX, startZ, endX: [8.5, 11.2, 14.2][i], endZ: [13.8, 16.2, 12.8][i], delay: i * 900 });
+  }
+  let groundServicesStartedAt = -1;
+  let groundServicesComplete = false;
   const baggageLoader = new TransformNode("baggage-loader-root", scene);
   baggageLoader.position.set(10.2, 0, 10.8);
   baggageLoader.setEnabled(false);
@@ -699,6 +736,24 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset jet bridge";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Jet bridge boarding reset · simulation only";
+      } else if (action === "ground-services") {
+        groundServicesStartedAt = performance.now();
+        groundServicesComplete = false;
+        groundServiceRoots.forEach(root => root.setEnabled(true));
+        button.textContent = "Ground services: Active";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "GPU, fuel truck and passenger stairs approaching aircraft · simulation only";
+      } else if (action === "reset-ground-services") {
+        groundServicesStartedAt = -1;
+        groundServicesComplete = false;
+        groundServiceRoutes.forEach(route => route.root.position.set(route.startX, 0, route.startZ));
+        groundServiceRoots.forEach(root => root.setEnabled(false));
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]');
+        if (startButton) { startButton.textContent = "Start ground services"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset ground services";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Ground services reset · simulation only";
       } else if (action === "baggage") {
         baggageStartedAt = performance.now();
         baggageComplete = false;
@@ -740,6 +795,7 @@ export function mountPrototype(): () => void {
       terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" || (button.dataset.camera === "cabin" && jetBridgeStartedAt >= 0)));
       staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
+      groundServiceRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && groundServicesStartedAt >= 0));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
@@ -778,6 +834,24 @@ export function mountPrototype(): () => void {
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         cargoDoorOpen = true;
         if (flowStatus) flowStatus.textContent = "Cargo door open · baggage transferred into aircraft hold · simulation only";
+      }
+    }
+    if (groundServicesStartedAt >= 0 && !groundServicesComplete) {
+      const elapsed = performance.now() - groundServicesStartedAt;
+      let allArrived = true;
+      for (const route of groundServiceRoutes) {
+        const progress = Math.max(0, Math.min(1, (elapsed - route.delay) / 5200));
+        if (progress < 1) allArrived = false;
+        const eased = progress * progress * (3 - 2 * progress);
+        route.root.position.x = route.startX + (route.endX - route.startX) * eased;
+        route.root.position.z = route.startZ + (route.endZ - route.startZ) * eased;
+      }
+      if (allArrived) {
+        groundServicesComplete = true;
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]');
+        if (startButton) startButton.textContent = "Ground services: Positioned";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "GPU connected · fuel truck positioned · passenger stairs ready · simulation only";
       }
     }
     if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
