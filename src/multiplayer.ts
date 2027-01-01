@@ -32,6 +32,7 @@ let roomCode = "";
 let connectionStatus = "Belum terhubung";
 let roomPlayers: RoomPlayer[] = [];
 let roomMessages: ChatMessage[] = [];
+let activeRoomPlayer: RoomPlayer | null = null;
 let playerId = localStorage.getItem("ifs-online-player-id-v1") || crypto.randomUUID();
 localStorage.setItem("ifs-online-player-id-v1", playerId);
 
@@ -108,11 +109,13 @@ function updateRoomView() {
 
 function updatePresence() {
   if (!roomChannel) return;
-  void roomChannel.track(currentPlayer());
+  activeRoomPlayer = currentPlayer();
+  void roomChannel.track(activeRoomPlayer);
 }
 
 async function connectToRoom(code: string) {
   const draftPlayer = currentPlayer();
+  activeRoomPlayer = draftPlayer;
   if (roomChannel) await supabase.removeChannel(roomChannel);
   roomCode = code;
   connectionStatus = "Menghubungkan...";
@@ -215,7 +218,7 @@ export function onSharedAircraftState(listener: (state: SharedAircraftState) => 
 
 export function sendSharedAircraftState(state: Omit<SharedAircraftState, "playerId" | "name" | "role" | "airport" | "updatedAt">) {
   if (!roomChannel || connectionStatus !== "Terhubung · realtime aktif") return;
-  const player = currentPlayer();
+  const player = activeRoomPlayer || currentPlayer();
   const payload: SharedAircraftState = {
     ...state,
     playerId,
@@ -297,6 +300,7 @@ export function mountMultiplayer() {
   document.querySelector<HTMLButtonElement>("#mp-leave-room")?.addEventListener("click", async () => {
     const oldChannel = roomChannel;
     roomChannel = null;
+    activeRoomPlayer = null;
     roomCode = "";
     roomPlayers = [];
     roomMessages = [];
