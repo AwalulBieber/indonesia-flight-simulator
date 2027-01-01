@@ -1,12 +1,13 @@
 import "./style.css";
 
-type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer";
+type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype";
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
   { id: "hangar", label: "Hangar", icon: "✈" },
   { id: "academy", label: "Academy", icon: "◎" },
   { id: "multiplayer", label: "Multiplayer", icon: "⌘" },
+  { id: "prototype", label: "3D lab", icon: "◈" },
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -21,7 +22,7 @@ app.innerHTML = `
       <nav class="side-nav" aria-label="Main navigation">
         ${sections.map(item => `<button class="nav-item ${item.id === "overview" ? "active" : ""}" data-section="${item.id}"><span class="nav-icon">${item.icon}</span><span>${item.label}</span></button>`).join("")}
       </nav>
-      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.1.0 · FOUNDATION</span></div>
+      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.2.0 · 3D PROTOTYPE</span></div>
     </aside>
     <main class="main-content">
       <header class="topbar"><div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" aria-label="Pilot profile">P</button></div></header>
@@ -68,16 +69,28 @@ function academy() {
   return `<section class="page-intro"><div class="eyebrow">LEARN THE SIMULATOR</div><h1>Aviation <span>academy.</span></h1><p>Jalur belajar bertahap yang akan dibangun sebagai bagian dari simulator game.</p></section><section class="academy-list">${modules.map(m=>`<article class="academy-card"><span class="module-number">${m.n}</span><div><span class="card-kicker">TRAINING MODULE · PLANNED</span><h2>${m.title}</h2><p>${m.desc}</p></div><span class="module-lock">COMING LATER</span></article>`).join("")}</section>`;
 }
 
+function prototype() {
+  return `<section class="page-intro"><div class="eyebrow">RENDERING ENGINE TEST</div><h1>3D <span>prototype.</span></h1><p>Scene uji awal untuk mengevaluasi rendering 3D di browser dan perangkat Android. Ini bukan model pesawat atau bandara final.</p></section>
+    <section class="prototype-layout"><article class="panel prototype-panel"><div class="panel-heading"><div><div class="eyebrow">REAL-TIME SCENE</div><h2>Indonesia Flight Simulator · Test scene</h2></div><span class="status-label">EXPERIMENTAL</span></div><div id="sim-canvas-wrap" class="sim-canvas-wrap"><canvas id="sim-canvas" aria-label="Interactive 3D prototype scene"></canvas><div class="scene-hud"><span>ENGINE TEST / BABYLON.JS</span><span id="scene-fps">FPS: --</span></div></div><p class="form-hint">Geser untuk memutar kamera · Cubit atau scroll untuk zoom. Scene ini hanya menguji rendering, bukan prosedur penerbangan.</p></article>
+    <aside class="panel prototype-info"><div class="eyebrow">TEST OBJECTIVES</div><h2>Device evaluation</h2><ul class="service-list"><li><span>WebGL rendering</span><b>ACTIVE</b></li><li><span>Camera interaction</span><b>ACTIVE</b></li><li><span>Basic lighting</span><b>ACTIVE</b></li><li><span>Mobile performance</span><b>MEASURE</b></li></ul><div class="preview-note">Engine belum dikunci. Hasil uji di Android akan dibandingkan sebelum keputusan final.</div></aside></section>`;
+}
+
 function multiplayer() {
   return `<section class="page-intro"><div class="eyebrow">SHARED AIRSPACE</div><h1>Online <span>world.</span></h1><p>Fondasi multiplayer direncanakan menggunakan satu ekosistem dunia dengan sinkronisasi server.</p></section><section class="multiplayer-grid"><article class="panel online-status"><div class="eyebrow">CONNECTION STATUS</div><div class="large-status"><i class="status-dot amber"></i> Not connected</div><p>Belum ada server multiplayer yang dikonfigurasi. Status ini bukan gangguan koneksi perangkat.</p></article><article class="panel online-status"><div class="eyebrow">PLANNED SERVICES</div><ul class="service-list"><li><span>World synchronization</span><b>PLANNED</b></li><li><span>Human ATC</span><b>PLANNED</b></li><li><span>AI traffic</span><b>PLANNED</b></li><li><span>Voice communication</span><b>PLANNED</b></li></ul></article></section>`;
 }
 
-const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer};
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype};
+let stopPrototype: (() => void) | undefined;
 function setSection(section: Section) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
+  stopPrototype?.();
+  stopPrototype = undefined;
   page.innerHTML = renderers[section]();
+  if (section === "prototype") {
+    import("./prototype").then(module => { if (document.querySelector("#sim-canvas")) stopPrototype = module.mountPrototype(); });
+  }
   document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.section === section));
   document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
     if (!el.classList.contains("nav-item")) el.addEventListener("click", () => setSection(el.dataset.section as Section));
