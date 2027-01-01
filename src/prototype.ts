@@ -1329,6 +1329,7 @@ export function mountPrototype(): () => void {
         routeDistance = Math.min(routeLength, routeDistance + forward);
         if (routeDistance >= routeLength) {
           flightStatus("Destination reached · landing ready");
+          updateFlightProgress();
           flightActive = false;
           const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
           if (start) { start.textContent = "Resume flight"; start.classList.remove("selected"); }
