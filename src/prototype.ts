@@ -1558,7 +1558,7 @@ export function mountPrototype(): () => void {
     if (flightActive && flightThrottle > 0) {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       updateFlightProgress();
-      const forward = flightThrottle * 5.5 * delta;
+      const forward = flightThrottle * (routeLength / 3600) * delta; // Full-throttle game flight target: 60 minutes.
       if (routeDistance < routeLength) {
         routeDistance = Math.min(routeLength, routeDistance + forward);
         if (routeDistance >= routeLength) {
