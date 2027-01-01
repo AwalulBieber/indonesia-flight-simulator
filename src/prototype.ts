@@ -276,10 +276,14 @@ export function mountPrototype(): () => void {
   const overhead = MeshBuilder.CreateBox("overhead-panel", { width: 2.3, height: 0.16, depth: 0.85 }, scene);
   overhead.position.set(3.4, 3.55, 2.0);
   overhead.material = panelMat;
+  const cockpitSwitches: Array<{ mesh: ReturnType<typeof MeshBuilder.CreateBox | typeof MeshBuilder.CreateCylinder>; label: string; enabled: boolean }> = [];
+  const overheadLabels = ["BATTERY", "AVIONICS", "CABIN", "NAV", "BEACON", "LANDING", "APU"];
+  let overheadIndex = 0;
   for (let x = 2.55; x <= 4.25; x += 0.28) {
     const switchTile = MeshBuilder.CreateBox("overhead-switch-tile", { width: 0.13, height: 0.06, depth: 0.13 }, scene);
     switchTile.position.set(x, 3.43, 1.95);
     switchTile.material = trimMat;
+    cockpitSwitches.push({ mesh: switchTile, label: overheadLabels[overheadIndex++] || "SYSTEM", enabled: false });
   }
   const sideConsoleLeft = MeshBuilder.CreateBox("left-side-console", { width: 0.28, height: 0.38, depth: 1.8 }, scene);
   sideConsoleLeft.position.set(2.15, 2.02, 2.25);
@@ -327,10 +331,12 @@ export function mountPrototype(): () => void {
     pedalFace.position.set(x, 2.02, 0.78);
     pedalFace.material = panelMat;
   }
-  for (const x of [2.48, 2.92, 3.36, 3.8, 4.24]) {
+  const panelLabels = ["DISPLAY", "MAP", "COMMS", "CHECK", "MASTER"];
+  for (const [index, x] of [2.48, 2.92, 3.36, 3.8, 4.24].entries()) {
     const button = MeshBuilder.CreateCylinder("panel-button", { height: 0.055, diameter: 0.1, tessellation: 10 }, scene);
     button.position.set(x, 2.35, 0.76);
     button.material = x === 3.36 ? yellowMat : trimMat;
+    cockpitSwitches.push({ mesh: button, label: panelLabels[index], enabled: false });
   }
   const centerDisplay = MeshBuilder.CreateBox("pedestal-display", { width: 0.42, height: 0.22, depth: 0.035 }, scene);
   centerDisplay.position.set(3.4, 2.31, 1.35);
@@ -725,14 +731,16 @@ export function mountPrototype(): () => void {
   const cockpitTapHandler = (event: PointerEvent) => {
     const picked = scene.pick(scene.pointerX, scene.pointerY);
     const mesh = picked?.hit ? picked.pickedMesh : null;
-    if (!mesh || (mesh.name !== "panel-button" && mesh.name !== "overhead-switch-tile")) return;
-    const current = mesh.material;
-    if (current) {
-      const changed = current.clone(mesh.name + "-active-" + Math.round(performance.now()));
-      changed.emissiveColor = new Color3(0.08, 0.55, 0.62);
-      mesh.material = changed;
-    }
-    flightStatus("Cockpit switch activated: " + (mesh.name === "panel-button" ? "panel control" : "overhead switch"));
+    const control = cockpitSwitches.find(item => item.mesh === mesh);
+    if (!control) return;
+    control.enabled = !control.enabled;
+    const changed = (control.mesh.material || trimMat).clone("cockpit-switch-" + control.label + "-" + Math.round(performance.now()));
+    changed.emissiveColor = control.enabled ? new Color3(0.08, 0.62, 0.72) : new Color3(0.015, 0.025, 0.035);
+    control.mesh.material = changed;
+    const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
+    const status = document.querySelector<HTMLElement>("#cockpit-system-status");
+    if (status) status.textContent = active.length ? "SYSTEMS ON: " + active.join(" · ") : "ALL COCKPIT SWITCHES OFF";
+    flightStatus(control.label + (control.enabled ? " enabled" : " disabled"));
   };
   canvas.addEventListener("pointerup", cockpitTapHandler);
   analogCleanup.push(() => canvas.removeEventListener("pointerup", cockpitTapHandler));
