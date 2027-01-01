@@ -121,6 +121,20 @@ export function mountPrototype(): () => void {
   runwayMat.specularColor = new Color3(0.12, 0.14, 0.17);
   runwayMat.specularPower = 12;
   let runwayWetness = 0;
+  const puddleMat = material("runway-rain-puddles", new Color3(0.20, 0.25, 0.30), 0.08);
+  puddleMat.specularColor = new Color3(0.82, 0.88, 0.95);
+  puddleMat.specularPower = 96;
+  puddleMat.alpha = 0.02;
+  const runwayPuddles = Array.from({ length: 7 }, (_, i) => {
+    const puddle = MeshBuilder.CreateBox("runway-rain-puddle", {
+      width: 1.1 + (i % 3) * 0.7,
+      height: 0.012,
+      depth: 2.0 + (i % 2) * 1.4
+    }, scene);
+    puddle.position.set(-4.8 + (i % 4) * 3.1, 0.151, -24 + i * 7.2);
+    puddle.material = puddleMat;
+    return puddle;
+  });
   const markingMat = material("marking-material", new Color3(0.82, 0.86, 0.88));
   const bodyMat = material("aircraft-white", new Color3(0.82, 0.87, 0.91), 0.35);
   const accentMat = material("aircraft-teal", new Color3(0.05, 0.53, 0.60), 0.4);
@@ -1762,6 +1776,8 @@ export function mountPrototype(): () => void {
     runwayWetness += (targetRunwayWetness - runwayWetness) * Math.min(1, delta * 0.22);
     runwayMat.specularColor = new Color3(0.12, 0.14, 0.17).add(new Color3(0.52, 0.56, 0.62).scale(runwayWetness));
     runwayMat.specularPower = 12 + runwayWetness * 68;
+    puddleMat.alpha += (runwayWetness * 0.42 - puddleMat.alpha) * Math.min(1, delta * 0.9);
+    runwayPuddles.forEach(puddle => { puddle.isVisible = runwayWetness > 0.08; });
     const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
     const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
     const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
