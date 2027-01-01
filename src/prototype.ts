@@ -707,6 +707,8 @@ export function mountPrototype(): () => void {
   let selectedDestination = 0;
   let routeDistance = 0;
   let flightLanded = false;
+  let flightElapsedSeconds = 0;
+  let savedFlightCount = 0;
   const routeLength = 45;
   const updateFlightProgress = () => {
     const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
@@ -725,6 +727,10 @@ export function mountPrototype(): () => void {
     const resultDestination = document.querySelector<HTMLElement>("#flight-result-destination");
     if (resultBanner) resultBanner.hidden = !flightLanded;
     if (resultDestination) resultDestination.textContent = "Arrived at " + simDestinations[selectedDestination].name + " · " + simDestinations[selectedDestination].code;
+    const resultDuration = document.querySelector<HTMLElement>("#flight-result-duration");
+    const resultSaved = document.querySelector<HTMLElement>("#flight-result-saved");
+    if (resultDuration) resultDuration.textContent = "Simulated time · " + Math.floor(flightElapsedSeconds / 60) + "m " + Math.floor(flightElapsedSeconds % 60) + "s";
+    if (resultSaved) resultSaved.textContent = "Saved on this device · " + savedFlightCount + " flight" + (savedFlightCount === 1 ? "" : "s") + " in log";
     const landButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="land-flight"]');
     if (landButton) { landButton.disabled = percent < 100 || flightLanded; landButton.textContent = flightLanded ? "Landing complete" : "Complete landing"; }
   };
@@ -1036,6 +1042,16 @@ export function mountPrototype(): () => void {
           flightLanded = true;
           flightActive = false;
           flightThrottle = 0;
+          try {
+            const key = "ifs-flight-log-v1";
+            const previous = JSON.parse(localStorage.getItem(key) || "[]");
+            const log = Array.isArray(previous) ? previous : [];
+            log.unshift({ destination: simDestinations[selectedDestination].name, airport: simDestinations[selectedDestination].code, durationSeconds: Math.round(flightElapsedSeconds), completedAt: new Date().toISOString() });
+            const recent = log.slice(0, 10);
+            localStorage.setItem(key, JSON.stringify(recent));
+            savedFlightCount = recent.length;
+          } catch { savedFlightCount = 0; }
+          
           flightSteering = 0;
           updateAnalogVisuals();
           updateFlightProgress();
@@ -1049,6 +1065,8 @@ export function mountPrototype(): () => void {
         flightThrottle = 0;
         flightSteering = 0;
         routeDistance = 0;
+        flightElapsedSeconds = 0;
+        savedFlightCount = 0;
         flightLanded = false;
         updateFlightProgress();
         flightOffset.set(0, 0, 0);
@@ -1325,6 +1343,7 @@ export function mountPrototype(): () => void {
     const flightNow = performance.now();
     const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
     previousFlightFrame = flightNow;
+    if (flightActive) flightElapsedSeconds += delta;
     if (flightActive && flightThrottle > 0) {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       updateFlightProgress();
