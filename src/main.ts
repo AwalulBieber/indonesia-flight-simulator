@@ -38,7 +38,7 @@ app.innerHTML = `
   <section class="start-screen" id="start-screen">
     <div class="start-top"><div class="start-brand"><span class="brand-mark">IF</span><span><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></div><span class="start-version">EARLY ACCESS · SIMULATION</span></div>
     <div class="start-content"><div class="start-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE INDONESIAN SKIES AWAIT</div><h1>YOUR WORLD.<br><span>YOUR FLIGHT.</span></h1><p>Jelajahi langit Indonesia. Terbang sendiri atau bergabung dengan pilot dan ATC lain dalam dunia multiplayer.</p>
-      <div class="start-actions"><button class="start-play" data-start-section="prototype" data-start-cinematic="true"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
+      <div class="start-actions"><button class="start-play" data-start-section="flight"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
       <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button><button id="install-app-button" type="button" hidden>INSTALL APP</button></div>
     </div><div class="start-scene" aria-hidden="true"><div class="start-horizon"></div><div class="start-sun"></div><div class="start-cloud cloud-one"></div><div class="start-cloud cloud-two"></div><div class="start-runway"></div><div class="start-plane">✈</div><div class="start-coordinate">INDONESIA REGION<br>06°07' S · 106°39' E</div></div></div>
     <div class="start-footer"><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></div>
@@ -223,6 +223,7 @@ function setSection(section: Section, startFlight = false) {
   if (current) current.textContent = title;
   stopPrototype?.();
   stopPrototype = undefined;
+  document.querySelector<HTMLElement>("#app-shell")?.classList.toggle("game-active", section === "prototype");
   page!.innerHTML = renderers[section]();
   if (section === "academy") {
     let role: "pilot" | "atc" = "pilot"; let step = 0; let micChecked = false;
@@ -242,6 +243,7 @@ function setSection(section: Section, startFlight = false) {
   }
   if (section === "multiplayer") mountMultiplayer();
   if (section === "prototype") {
+    document.querySelector<HTMLElement>("#app-shell")?.classList.add("game-active");
     import("./prototype").then(module => { if(document.querySelector("#sim-canvas")) stopPrototype=module.mountPrototype(startFlight); });
     document.querySelector<HTMLButtonElement>("#game-exit-button")?.addEventListener("click",()=>setSection("flight"));
   }
@@ -405,7 +407,7 @@ function setSection(section: Section, startFlight = false) {
     picker.querySelector("#close-picker")?.addEventListener("click",close);picker.addEventListener("click",e=>{if(e.target===picker)close()});
     picker.querySelector("#picker-options")?.addEventListener("click",e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-choice]");if(!button)return;const select=kind==="departure"?departure:kind==="arrival"?arrival:aircraft;select.value=button.dataset.choice||select.value;select.dispatchEvent(new Event("change",{bubbles:true}));const target=kind==="departure"?fromButton:kind==="arrival"?toButton:planeButton;target.querySelector("strong")!.textContent=select.options[select.selectedIndex].text;close()});
     const start=document.querySelector<HTMLButtonElement>("#start-briefed-flight");if(start){start.disabled=false;start.textContent="START FLIGHT ✈"}
-    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("prototype",true)});
+    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));playFlightCinematic(()=>setSection("prototype",true))});
   }
 
 }
