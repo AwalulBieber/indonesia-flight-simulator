@@ -1680,6 +1680,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
     handlers.push(() => button.removeEventListener("click", handler));
   });
 
+  if (!startWithCinematic) document.querySelector<HTMLButtonElement>('[data-camera="cockpit"]')?.click();
+
   let cinematicObserver: ReturnType<typeof scene.onBeforeRenderObservable.add> | undefined;
   const beginAirportCinematic = () => {
     document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
