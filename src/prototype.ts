@@ -705,11 +705,11 @@ export function mountPrototype(): () => void {
     { code: "WAAA", name: "MAKASSAR", bearing: 65 }
   ];
   let selectedDestination = 0;
-  let routeWaypoint = 0;
-  let distanceToNextWaypoint = 0;
-  const routeWaypoints = ["DEP", "WP-01", "WP-02", "ARR"];
+  let routeDistance = 0;
+  const routeLength = 45;
   const updateFlightProgress = () => {
-    const percent = Math.min(100, Math.round((routeWaypoint / 3) * 100));
+    const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
+    const phase = percent >= 100 ? "LANDING READY" : percent >= 72 ? "APPROACH" : "EN ROUTE";
     const fill = document.querySelector<HTMLElement>("#flight-progress-fill");
     const percentLabel = document.querySelector<HTMLElement>("#flight-progress-percent");
     const waypointLabel = document.querySelector<HTMLElement>("#flight-progress-waypoint");
@@ -717,7 +717,7 @@ export function mountPrototype(): () => void {
     const speedLabel = document.querySelector<HTMLElement>("#flight-progress-speed");
     if (fill) fill.style.width = percent + "%";
     if (percentLabel) percentLabel.textContent = percent + "%";
-    if (waypointLabel) waypointLabel.textContent = routeWaypoint >= 3 ? "ROUTE · COMPLETE" : "NEXT · " + routeWaypoints[routeWaypoint];
+    if (waypointLabel) waypointLabel.textContent = "PHASE · " + phase;
     if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
     if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
   };
@@ -799,17 +799,12 @@ export function mountPrototype(): () => void {
           ctx.setLineDash([7, 7]); ctx.strokeStyle = "#42d9ed"; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.moveTo(cx, cy + 72); ctx.lineTo(cx + 48, cy + 20); ctx.lineTo(cx + 18, cy - 42); ctx.lineTo(cx + 72, cy - 82); ctx.stroke();
           ctx.setLineDash([]);
-          const waypointPositions = [{ x: -48, y: 20 }, { x: 18, y: -42 }, { x: 72, y: -82 }];
-          waypointPositions.forEach((point, waypointIndex) => {
-            ctx.beginPath(); ctx.arc(cx + point.x, cy + point.y, waypointIndex < routeWaypoint ? 5 : 8, 0, Math.PI * 2);
-            ctx.fillStyle = waypointIndex < routeWaypoint ? "#42d9ed" : waypointIndex === routeWaypoint ? "#f7c96a" : "#78909c";
-            ctx.fill();
-          });
+          ctx.strokeStyle = "#42d9ed"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy + 72); ctx.lineTo(cx + 72, cy - 82); ctx.stroke();
           ctx.save(); ctx.translate(cx, cy); ctx.rotate((heading - 180) * Math.PI / 180);
           ctx.fillStyle = "#f4fbff"; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 13); ctx.lineTo(0, 7); ctx.lineTo(-12, 13); ctx.closePath(); ctx.fill(); ctx.restore();
           const destination = simDestinations[selectedDestination];
           ctx.fillStyle = "#42d9ed"; ctx.font = "bold 18px Arial"; ctx.fillText(destination.code + " · " + destination.name, 22, 365);
-          ctx.fillStyle = "#a9c6d0"; ctx.font = "14px Arial"; ctx.fillText(routeWaypoint >= 3 ? "ROUTE COMPLETE" : "NEXT " + routeWaypoints[routeWaypoint] + " · " + (routeWaypoint + 1) + "/3", 22, 345);
+          ctx.fillStyle = "#a9c6d0"; ctx.font = "14px Arial"; ctx.fillText(routeDistance >= routeLength ? "LANDING READY" : "DIRECT ROUTE · " + Math.min(100, Math.round(routeDistance / routeLength * 100)) + "%", 22, 345);
           ctx.fillStyle = "#f7c96a"; ctx.beginPath(); ctx.arc(cx + Math.cos((destination.bearing - heading) * Math.PI / 180) * 76, cy - Math.sin((destination.bearing - heading) * Math.PI / 180) * 76, 7, 0, Math.PI * 2); ctx.fill();
         } else {
           ctx.fillText(flightThrottle > 0 ? "RUN" : "IDLE", 24, 145);
@@ -835,8 +830,7 @@ export function mountPrototype(): () => void {
     const mesh = picked?.hit ? picked.pickedMesh : null;
     if (mesh === instrumentScreens[1]?.screen) {
       selectedDestination = (selectedDestination + 1) % simDestinations.length;
-      routeWaypoint = 0;
-      distanceToNextWaypoint = 0;
+      routeDistance = 0;
       refreshCockpitSystems();
       flightStatus("Destination set to " + simDestinations[selectedDestination].name);
       return;
@@ -1034,8 +1028,7 @@ export function mountPrototype(): () => void {
         flightActive = false;
         flightThrottle = 0;
         flightSteering = 0;
-        routeWaypoint = 0;
-        distanceToNextWaypoint = 0;
+        routeDistance = 0;
         updateFlightProgress();
         flightOffset.set(0, 0, 0);
         flightVisualParts.forEach((mesh, index) => { mesh.position.copyFrom(flightOriginalPositions[index]); mesh.rotation.z = 0; });
@@ -1315,13 +1308,9 @@ export function mountPrototype(): () => void {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       updateFlightProgress();
       const forward = flightThrottle * 5.5 * delta;
-      if (routeWaypoint < 3) {
-        distanceToNextWaypoint += forward;
-        if (distanceToNextWaypoint >= 8) {
-          distanceToNextWaypoint = 0;
-          routeWaypoint++;
-          flightStatus(routeWaypoint >= 3 ? "In-game route complete" : "Waypoint " + routeWaypoint + " reached");
-        }
+      if (routeDistance < routeLength) {
+        routeDistance = Math.min(routeLength, routeDistance + forward);
+        if (routeDistance >= routeLength) flightStatus("Destination reached · landing ready");
       }
       const lateral = flightSteering * forward * 0.55;
       const movement = new Vector3(lateral, 0, -forward);
