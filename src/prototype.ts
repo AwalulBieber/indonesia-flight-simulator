@@ -562,6 +562,7 @@ export function mountPrototype(): () => void {
   // Baggage loader and lightweight moving luggage props for the apron scene.
   const baggageLoader = new TransformNode("baggage-loader-root", scene);
   baggageLoader.position.set(10.2, 0, 10.8);
+  baggageLoader.setEnabled(false);
   const loaderBody = MeshBuilder.CreateBox("baggage-loader-body", { width: 1.35, height: 0.72, depth: 2.1 }, scene);
   loaderBody.parent = baggageLoader; loaderBody.position.set(0, 0.55, 0); loaderBody.material = vehicleWhite;
   const loaderCab = MeshBuilder.CreateBox("baggage-loader-cab", { width: 1.1, height: 0.62, depth: 0.85 }, scene);
