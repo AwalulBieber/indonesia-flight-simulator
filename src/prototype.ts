@@ -384,7 +384,63 @@ export function mountPrototype(): () => void {
       passengerSeats.push(base, back, head);
     }
   }
-  const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats];
+  // Cabin service area: compact galley modules and a lavatory enclosure.
+  const galleyMat = material("cabin-galley", new Color3(0.42, 0.48, 0.52), 0.65);
+  const galley = MeshBuilder.CreateBox("aft-galley-unit", { width: 1.85, height: 1.25, depth: 0.72 }, scene);
+  galley.position.set(3.4, 2.72, 13.45);
+  galley.material = galleyMat;
+  const galleyWorktop = MeshBuilder.CreateBox("galley-worktop", { width: 1.9, height: 0.08, depth: 0.76 }, scene);
+  galleyWorktop.position.set(3.4, 3.35, 13.45);
+  galleyWorktop.material = cabinWallMat;
+  const galleyPanels: ReturnType<typeof MeshBuilder.CreateBox>[] = [galley, galleyWorktop];
+  for (const x of [2.85, 3.4, 3.95]) {
+    const compartment = MeshBuilder.CreateBox("galley-storage-panel", { width: 0.42, height: 0.52, depth: 0.045 }, scene);
+    compartment.position.set(x, 2.95, 13.06);
+    compartment.material = cabinTrimMat;
+    galleyPanels.push(compartment);
+  }
+  const lavatory = MeshBuilder.CreateBox("lavatory-enclosure", { width: 0.92, height: 1.75, depth: 1.05 }, scene);
+  lavatory.position.set(4.0, 2.92, 13.55);
+  lavatory.material = cabinWallMat;
+  const lavatoryDoor = MeshBuilder.CreateBox("lavatory-door", { width: 0.72, height: 1.42, depth: 0.06 }, scene);
+  lavatoryDoor.position.set(3.95, 2.82, 13.0);
+  lavatoryDoor.material = cabinTrimMat;
+  const cabinDoor = MeshBuilder.CreateBox("aft-cabin-door", { width: 1.0, height: 1.72, depth: 0.12 }, scene);
+  cabinDoor.position.set(2.75, 2.9, 13.5);
+  cabinDoor.material = cabinTrimMat;
+  const serviceArea = [ ...galleyPanels, lavatory, lavatoryDoor, cabinDoor ];
+
+  // Ceiling light strips use emissive material rather than many dynamic lights.
+  const cabinLightMat = new StandardMaterial("cabin-light-emission", scene);
+  cabinLightMat.diffuseColor = new Color3(0.72, 0.83, 0.88);
+  cabinLightMat.emissiveColor = new Color3(0.42, 0.58, 0.68);
+  const cabinLights: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  for (const x of [3.05, 3.75]) {
+    const lightStrip = MeshBuilder.CreateBox("cabin-ceiling-light-strip", { width: 0.08, height: 0.035, depth: 8.9 }, scene);
+    lightStrip.position.set(x, 3.62, 9.0);
+    lightStrip.material = cabinLightMat;
+    cabinLights.push(lightStrip);
+  }
+
+  // Simplified seated passenger silhouettes; intentionally low-detail placeholders.
+  const passengerMatA = material("passenger-clothing-a", new Color3(0.25, 0.39, 0.55), 0.9);
+  const passengerMatB = material("passenger-clothing-b", new Color3(0.55, 0.31, 0.22), 0.9);
+  const passengerSkinMat = material("passenger-head-placeholder", new Color3(0.62, 0.45, 0.34), 0.85);
+  const passengerMeshes: ReturnType<typeof MeshBuilder.CreateSphere | typeof MeshBuilder.CreateCylinder>[] = [];
+  for (let row = 0; row < 6; row++) {
+    const z = 5.0 + row * 1.08;
+    for (const x of [2.82, 3.4, 3.98]) {
+      const torso = MeshBuilder.CreateCylinder("seated-passenger-torso", { height: 0.55, diameterTop: 0.34, diameterBottom: 0.42, tessellation: 7 }, scene);
+      torso.position.set(x, 2.65, z + 0.05);
+      torso.material = row % 2 ? passengerMatA : passengerMatB;
+      const head = MeshBuilder.CreateSphere("seated-passenger-head", { diameter: 0.28, segments: 6 }, scene);
+      head.position.set(x, 3.05, z + 0.08);
+      head.material = passengerSkinMat;
+      passengerMeshes.push(torso, head);
+    }
+  }
+  const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights, ...passengerMeshes];
+  cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
   const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
@@ -392,7 +448,8 @@ export function mountPrototype(): () => void {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
-    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },\n    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
+    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },
+    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) }
   };
   const presetButtons = document.querySelectorAll<HTMLButtonElement>("[data-camera]");
@@ -402,7 +459,11 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
-      cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });\n      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;\n      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;\n      camera.setTarget(preset.target || target);\n      camera.alpha = preset.alpha;
+      cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
+      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;
+      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
+      camera.setTarget(preset.target || target);
+      camera.alpha = preset.alpha;
       camera.beta = preset.beta;
       camera.radius = preset.radius;
       presetButtons.forEach(item => item.classList.toggle("selected", item === button));
