@@ -1038,6 +1038,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
   cargoDoor.position.set(0.08, 0, 0.87);
   cargoDoor.material = bodyMat;
   cargoDoorPivot.rotation.y = 0;
+  const panelMat = material("cargo-bay-interior", new Color3(0.055, 0.085, 0.12), 0.45);
   const cargoBayInterior = MeshBuilder.CreateBox("aircraft-cargo-bay-interior", { width: 0.5, height: 0.62, depth: 1.3 }, scene);
   cargoBayInterior.position.set(3.95, 2.05, 12.15);
   cargoBayInterior.material = panelMat;
