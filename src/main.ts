@@ -1,6 +1,6 @@
 import "./style.css";
 
-type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype" | "flightlog";
+type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype" | "flightlog" | "profile";
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
@@ -26,7 +26,7 @@ app.innerHTML = `
       <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.2.0 · 3D PROTOTYPE</span></div>
     </aside>
     <main class="main-content">
-      <header class="topbar"><div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" aria-label="Pilot profile">P</button></div></header>
+      <header class="topbar"><div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" data-section="profile" aria-label="Pilot profile">P</button></div></header>
       <div id="page-content"></div>
       <footer><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></footer>
     </main>
@@ -104,14 +104,31 @@ function flightlog() {
   return `<section class="page-intro"><div class="eyebrow">PILOT RECORDS</div><h1>Flight <span>log.</span></h1><p>Riwayat penerbangan yang selesai dan tersimpan di perangkat ini.</p></section><section class="pilot-level-card"><div><div class="eyebrow">PILOT PROGRESSION</div><div class="pilot-level-title"><strong>LEVEL ${level}</strong><span>${xp} XP</span></div><p>${levelProgress} / 500 XP menuju Level ${level + 1}</p><div class="pilot-xp-track"><i style="width:${levelProgress / 5}%"></i></div></div><div class="pilot-level-emblem">✦</div></section><section class="stats-grid flight-log-stats"><article class="stat-card"><span class="stat-label">COMPLETED FLIGHTS</span><strong>${profile.completedFlights ?? entries.length}</strong><small>Total penerbangan selesai</small></article><article class="stat-card"><span class="stat-label">SIMULATED AIR TIME</span><strong>${Math.floor(totalSeconds / 3600)}h ${Math.floor((totalSeconds % 3600) / 60)}m</strong><small>Akumulasi durasi</small></article><article class="stat-card"><span class="stat-label">TOP DESTINATION</span><strong>${favoriteDestination}</strong><small>Tujuan paling sering</small></article></section><section class="panel flight-log-panel"><div class="panel-heading"><div><div class="eyebrow">RECENT FLIGHTS</div><h2>${entries.length} recorded flight${entries.length === 1 ? "" : "s"}</h2></div><span class="status-label">LOCAL SAVE</span></div><div class="flight-log-list">${rows}</div><p class="form-hint">Riwayat ini tersimpan secara lokal di perangkat dan belum disinkronkan ke akun online.</p></section>`;
 }
 
+function pilotProfile() {
+  let profile: {pilotName?: string; xp?: number; completedFlights?: number; totalSeconds?: number} = {};
+  let entries: Array<{destination?: string; airport?: string; durationSeconds?: number; completedAt?: string}> = [];
+  try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+  try {
+    const stored = JSON.parse(localStorage.getItem("ifs-flight-log-v1") || "[]");
+    if (Array.isArray(stored)) entries = stored;
+  } catch { entries = []; }
+  const pilotName = String(profile.pilotName || "Pilot");
+  const safeName = pilotName.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] || char));
+  const xp = Math.max(0, Math.floor(profile.xp || 0));
+  const level = Math.floor(xp / 500) + 1;
+  const totalSeconds = Math.max(0, Math.floor(profile.totalSeconds || 0));
+  const recent = entries.slice(0, 3).map(entry => `<div class="profile-flight-row"><strong>${entry.destination || "Unknown destination"}</strong><span>${entry.airport || "—"} · ${Math.floor(Math.max(0, entry.durationSeconds || 0) / 60)}m</span></div>`).join("") || '<div class="flight-log-empty"><strong>Belum ada penerbangan</strong><span>Riwayat akan muncul setelah landing selesai.</span></div>';
+  return `<section class="page-intro"><div class="eyebrow">PILOT IDENTITY</div><h1>Pilot <span>profile.</span></h1><p>Identitas dan perkembangan pilot yang tersimpan di perangkat ini.</p></section><section class="pilot-profile-hero"><div class="pilot-avatar">P</div><div class="pilot-identity"><div class="eyebrow">SIMULATOR PILOT</div><h2>${safeName}</h2><span>LEVEL ${level} · ${xp} XP</span></div></section><section class="profile-grid"><article class="panel"><div class="eyebrow">PILOT DETAILS</div><h2>Profile name</h2><form id="pilot-profile-form" class="pilot-name-form"><label for="pilot-name">Display name</label><input id="pilot-name" maxlength="24" value="${safeName}" autocomplete="nickname"><button class="primary-button" type="submit">Save profile</button><p class="form-hint" id="pilot-profile-status">Nama hanya tersimpan di perangkat ini.</p></form></article><article class="panel"><div class="eyebrow">CAREER OVERVIEW</div><h2>Flight statistics</h2><div class="profile-stat-list"><div><span>Completed flights</span><strong>${profile.completedFlights ?? entries.length}</strong></div><div><span>Total simulated air time</span><strong>${Math.floor(totalSeconds / 3600)}h ${Math.floor((totalSeconds % 3600) / 60)}m</strong></div><div><span>Current level</span><strong>${level}</strong></div><div><span>Total experience</span><strong>${xp} XP</strong></div></div></article></section><section class="panel profile-recent"><div class="panel-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Latest flights</h2></div><button class="camera-button" data-section="flightlog">Open flight log</button></div><div class="profile-flight-list">${recent}</div></section>`;
+}
+
 function multiplayer() {
   return `<section class="page-intro"><div class="eyebrow">SHARED AIRSPACE</div><h1>Online <span>world.</span></h1><p>Fondasi multiplayer direncanakan menggunakan satu ekosistem dunia dengan sinkronisasi server.</p></section><section class="multiplayer-grid"><article class="panel online-status"><div class="eyebrow">CONNECTION STATUS</div><div class="large-status"><i class="status-dot amber"></i> Not connected</div><p>Belum ada server multiplayer yang dikonfigurasi. Status ini bukan gangguan koneksi perangkat.</p></article><article class="panel online-status"><div class="eyebrow">PLANNED SERVICES</div><ul class="service-list"><li><span>World synchronization</span><b>PLANNED</b></li><li><span>Human ATC</span><b>PLANNED</b></li><li><span>AI traffic</span><b>PLANNED</b></li><li><span>Voice communication</span><b>PLANNED</b></li></ul></article></section>`;
 }
 
-const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype, flightlog};
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer, prototype, flightlog, profile:pilotProfile};
 let stopPrototype: (() => void) | undefined;
 function setSection(section: Section, startFlight = false) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
   stopPrototype?.();
@@ -129,6 +146,21 @@ function setSection(section: Section, startFlight = false) {
   document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
     if (!el.classList.contains("nav-item")) el.addEventListener("click", () => setSection(el.dataset.section as Section));
   });
+  if (section === "profile") {
+    document.querySelector<HTMLFormElement>("#pilot-profile-form")?.addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.querySelector<HTMLInputElement>("#pilot-name");
+      const status = document.querySelector<HTMLElement>("#pilot-profile-status");
+      const name = input?.value.trim().slice(0, 24) || "Pilot";
+      let profile: Record<string, unknown> = {};
+      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+      profile.pilotName = name;
+      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
+      if (status) status.textContent = "Profile name saved on this device.";
+      const heading = document.querySelector<HTMLElement>(".pilot-identity h2");
+      if (heading) heading.textContent = name;
+    });
+  }
   if (section === "flight") {
     const departure = document.querySelector<HTMLSelectElement>("#departure");
     const arrival = document.querySelector<HTMLSelectElement>("#arrival");
