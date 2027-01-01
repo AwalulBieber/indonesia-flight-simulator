@@ -721,6 +721,10 @@ export function mountPrototype(): () => void {
     if (waypointLabel) waypointLabel.textContent = "PHASE · " + phase;
     if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
     if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
+    const resultBanner = document.querySelector<HTMLElement>("#flight-result-banner");
+    const resultDestination = document.querySelector<HTMLElement>("#flight-result-destination");
+    if (resultBanner) resultBanner.hidden = !flightLanded;
+    if (resultDestination) resultDestination.textContent = "Arrived at " + simDestinations[selectedDestination].name + " · " + simDestinations[selectedDestination].code;
     const landButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="land-flight"]');
     if (landButton) { landButton.disabled = percent < 100 || flightLanded; landButton.textContent = flightLanded ? "Landing complete" : "Complete landing"; }
   };
