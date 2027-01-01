@@ -74,17 +74,19 @@ function hangar() {
     {id:"A330",name:"Airbus A330 family",type:"WIDE-BODY · LONG RANGE",price:4200},
     {id:"B777",name:"Boeing 777 family",type:"WIDE-BODY · LONG RANGE",price:5500}
   ];
-  let profile: {credits?:number;ownedAircraft?:string[];activeAircraft?:string} = {};
+  let profile: {credits?:number;ownedAircraft?:string[];activeAircraft?:string;aircraftCondition?:Record<string,number>} = {};
   try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
   const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
   const active = owned.includes(String(profile.activeAircraft || "")) ? String(profile.activeAircraft) : (owned[0] || "");
   const credits = Math.max(0, Math.floor(Number(profile.credits) || 0));
+  const conditions = profile.aircraftCondition || {};
   const cards = fleet.map(a => {
-    const isOwned = owned.includes(a.id);
-    const isActive = active === a.id;
-    return `<article class="aircraft-card ${isActive ? "aircraft-active" : ""}"><div class="aircraft-visual"><span class="aircraft-code">${a.id}</span><span class="aircraft-silhouette">✈</span><span class="aircraft-status">${isActive ? "ACTIVE" : isOwned ? "OWNED" : "LOCKED"}</span></div><div class="aircraft-info"><div class="card-kicker">${a.type}</div><h2>${a.name}</h2><p>${isOwned ? (isActive ? "Pesawat aktif untuk profil simulator." : "Sudah menjadi bagian dari hangar kamu.") : "Beli menggunakan credits hasil penerbangan virtual."}</p><div class="aircraft-economy"><strong>${isOwned ? "OWNED" : a.price.toLocaleString("en-US") + " cr"}</strong><button class="camera-button aircraft-action" data-aircraft="${a.id}" data-action="${isOwned ? "select" : "buy"}" ${isActive ? "disabled" : ""}>${isActive ? "Selected" : isOwned ? "Select aircraft" : "Purchase"}</button></div></div></article>`;
+    const isOwned = owned.includes(a.id), isActive = active === a.id;
+    const condition = Math.max(0, Math.min(100, Math.floor(Number(conditions[a.id] ?? 100))));
+    const conditionLabel = condition >= 75 ? "GOOD" : condition >= 40 ? "SERVICE DUE" : "NEEDS SERVICE";
+    return `<article class="aircraft-card ${isActive ? "aircraft-active" : ""}"><div class="aircraft-visual"><span class="aircraft-code">${a.id}</span><span class="aircraft-silhouette">✈</span><span class="aircraft-status">${isActive ? "ACTIVE" : isOwned ? "OWNED" : "LOCKED"}</span></div><div class="aircraft-info"><div class="card-kicker">${a.type}</div><h2>${a.name}</h2><p>${isOwned ? (isActive ? "Pesawat aktif untuk profil simulator." : "Sudah menjadi bagian dari hangar kamu.") : "Beli menggunakan credits hasil penerbangan virtual."}</p>${isOwned ? `<div class="condition-block"><div class="condition-heading"><span>CONDITION</span><strong>${condition}% · ${conditionLabel}</strong></div><div class="condition-track"><i style="width:${condition}%"></i></div></div>` : ""}<div class="aircraft-economy"><strong>${isOwned ? "OWNED" : a.price.toLocaleString("en-US") + " cr"}</strong><button class="camera-button aircraft-action" data-aircraft="${a.id}" data-action="${isOwned ? "select" : "buy"}" ${isActive ? "disabled" : ""}>${isActive ? "Selected" : isOwned ? "Select aircraft" : "Purchase"}</button></div>${isOwned && condition < 100 ? `<button class="camera-button aircraft-repair" data-aircraft="${a.id}">Service · 300 cr</button>` : ""}</div></article>`;
   }).join("");
-  return `<section class="page-intro"><div class="eyebrow">AIRCRAFT COLLECTION</div><h1>Aircraft <span>hangar.</span></h1><p>Koleksi pesawat dan ekonomi virtual simulator.</p></section><section class="hangar-wallet panel"><div><div class="eyebrow">HANGAR BALANCE</div><strong>${credits.toLocaleString("en-US")} cr</strong><span>Virtual credits</span></div><div><div class="eyebrow">OWNED AIRCRAFT</div><strong>${owned.length}</strong><span>Aircraft in collection</span></div></section><section class="hangar-grid">${cards}</section><p class="form-hint hangar-note">Pesawat dan transaksi hanya berlaku di dalam game. Credits didapat dari penyelesaian penerbangan virtual.</p>`;
+  return `<section class="page-intro"><div class="eyebrow">AIRCRAFT COLLECTION</div><h1>Aircraft <span>hangar.</span></h1><p>Kelola armada, kondisi pesawat, dan perawatan virtual.</p></section><section class="hangar-wallet panel"><div><div class="eyebrow">HANGAR BALANCE</div><strong>${credits.toLocaleString("en-US")} cr</strong><span>Virtual credits</span></div><div><div class="eyebrow">OWNED AIRCRAFT</div><strong>${owned.length}</strong><span>Aircraft in collection</span></div></section><section class="hangar-grid">${cards}</section><p class="form-hint hangar-note">Kondisi turun sedikit setelah penerbangan selesai. Service memulihkan kondisi ke 100% dengan 300 credits virtual.</p>`;
 }
 function academy() {
   const modules = [{n:"01",title:"Simulator orientation",desc:"Kenali antarmuka, kamera, dan kontrol dasar."},{n:"02",title:"Cockpit familiarization",desc:"Pengenalan area cockpit dan instrumen simulasi."},{n:"03",title:"Flight controls",desc:"Pelajari input kontrol dalam lingkungan latihan virtual."},{n:"04",title:"Navigation concepts",desc:"Pengenalan konsep rute dan tampilan navigasi."}];
@@ -288,6 +290,27 @@ function setSection(section: Section, startFlight = false) {
         profile.ownedAircraft = owned;
         profile.activeAircraft = id;
       } else return;
+      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
+      setSection("hangar");
+    }));
+  }
+  if (section === "hangar") {
+    document.querySelectorAll<HTMLButtonElement>(".aircraft-repair").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.aircraft || "";
+      let profile: Record<string, unknown> = {};
+      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
+      const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
+      const credits = Math.max(0, Math.floor(Number(profile.credits) || 0));
+      if (!owned.includes(id)) return;
+      if (credits < 300) {
+        const note = document.querySelector<HTMLElement>(".hangar-note");
+        if (note) note.textContent = "Credits belum cukup untuk service. Selesaikan penerbangan virtual untuk mendapat credits.";
+        return;
+      }
+      const conditions = profile.aircraftCondition && typeof profile.aircraftCondition === "object" ? profile.aircraftCondition as Record<string,number> : {};
+      conditions[id] = 100;
+      profile.aircraftCondition = conditions;
+      profile.credits = credits - 300;
       localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
       setSection("hangar");
     }));
