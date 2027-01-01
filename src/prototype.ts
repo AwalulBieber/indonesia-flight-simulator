@@ -1055,7 +1055,20 @@ export function mountPrototype(): () => void {
             profile.xp = Math.max(0, Number(profile.xp) || 0) + 100;
             profile.completedFlights = Math.max(0, Number(profile.completedFlights) || 0) + 1;
             profile.totalSeconds = Math.max(0, Number(profile.totalSeconds) || 0) + Math.round(flightElapsedSeconds);
+            const contractRates: Record<string, number> = { "Starter Contract": 250, "Regional Contract": 450, "Express Contract": 700 };
+            const contract = String(profile.contract || "Starter Contract");
+            const basePay = contractRates[contract] ?? 250;
+            const durationBonus = Math.min(250, Math.floor(Math.max(0, flightElapsedSeconds) / 60) * 5);
+            const payout = basePay + durationBonus;
+            profile.credits = Math.max(0, Number(profile.credits) || 0) + payout;
+            profile.lastPayout = payout;
+            profile.totalEarned = Math.max(0, Number(profile.totalEarned) || 0) + payout;
             profile.updatedAt = new Date().toISOString();
+            const salaryKey = "ifs-salary-history-v1";
+            const previousSalary = JSON.parse(localStorage.getItem(salaryKey) || "[]");
+            const salaryLog = Array.isArray(previousSalary) ? previousSalary : [];
+            salaryLog.unshift({ payout, contract, airline: profile.airline || "Independent", airport: simDestinations[selectedDestination].code, completedAt: profile.updatedAt });
+            localStorage.setItem(salaryKey, JSON.stringify(salaryLog.slice(0, 20)));
             localStorage.setItem(profileKey, JSON.stringify(profile));
           } catch { savedFlightCount = 0; }
           
