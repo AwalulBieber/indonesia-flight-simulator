@@ -488,6 +488,8 @@ export function mountPrototype(): () => void {
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
+      cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
+      passengerMeshes.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && passengersVisible; });
       camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;
       camera.upperRadiusLimit = preset.cockpit ? 8 : 70;
       camera.setTarget(preset.target || target);
