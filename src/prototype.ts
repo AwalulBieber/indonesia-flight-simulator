@@ -35,6 +35,8 @@ export function mountPrototype(): () => void {
   let worldWeatherCode = -1;
   let worldWindSpeed = 0;
   let worldCloudCover = 0;
+  let daylightBlend = 0;
+  let twilightBlend = 0;
   let turbulenceStrength = 0;
   let weatherRefreshTimer = 0;
   const weatherLabel = (code: number) => {
@@ -57,6 +59,8 @@ export function mountPrototype(): () => void {
     const sunsetBlend = Math.max(0, 1 - Math.abs(localHour - 17.5) / 1.8);
     const twilight = Math.max(sunriseBlend, sunsetBlend);
     const daylight = localHour >= 6 && localHour < 18;
+    daylightBlend = daylight ? Math.min(1, localHour < 7 ? localHour - 6 : localHour > 17 ? 18 - localHour : 1) : 0;
+    twilightBlend = twilight;
     skyLight.intensity = daylight ? 0.62 + (1 - twilight) * 0.33 : 0.14 + twilight * 0.22;
     const nightSky = new Color3(0.012, 0.025, 0.055);
     const daySky = new Color3(0.30, 0.52, 0.68);
@@ -1669,6 +1673,14 @@ export function mountPrototype(): () => void {
     scene.fogMode = Scene.FOGMODE_EXP;
     scene.fogDensity += (targetFogDensity - scene.fogDensity) * Math.min(1, delta * 0.8);
     scene.fogColor = weatherIsStormy ? new Color3(0.32, 0.39, 0.47) : new Color3(0.48, 0.57, 0.63);
+    const cloudDim = Math.min(0.48, cloudCoverage / 100 * 0.48);
+    const stormDim = weatherIsStormy ? 0.24 : weatherIsWet ? 0.12 : weatherIsFoggy ? 0.08 : 0;
+    const targetAmbient = Math.max(0.12, (0.18 + daylightBlend * 0.82 + twilightBlend * 0.08) * (1 - cloudDim - stormDim));
+    skyLight.intensity += (targetAmbient - skyLight.intensity) * Math.min(1, delta * 0.7);
+    const daylightTint = new Color3(0.92, 0.95, 1.0);
+    const overcastTint = weatherIsStormy ? new Color3(0.43, 0.49, 0.58) : new Color3(0.68, 0.74, 0.80);
+    skyLight.diffuse = Color3.Lerp(overcastTint, daylightTint, Math.max(0.12, daylightBlend) * (1 - cloudDim * 0.55));
+    skyLight.groundColor = weatherIsStormy ? new Color3(0.12, 0.15, 0.19) : new Color3(0.24, 0.28, 0.30);
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
     for (const band of cloudBands) {
