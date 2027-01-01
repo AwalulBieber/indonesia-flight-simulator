@@ -395,99 +395,21 @@ function setSection(section: Section, startFlight = false) {
     }));
   }
   if (section === "flight") {
-    const departure = document.querySelector<HTMLSelectElement>("#departure");
-    const arrival = document.querySelector<HTMLSelectElement>("#arrival");
-    const routeDurationMinutes: Record<string, number> = {
-      "WIII-WARR": 95, "WIII-WADD": 120, "WIII-WIMM": 140, "WIII-WALL": 155,
-      "WARR-WADD": 60, "WARR-WIMM": 145, "WARR-WALL": 110,
-      "WADD-WIMM": 165, "WADD-WALL": 95, "WIMM-WALL": 250
-    };
-    const getGameDurationLabel = (fromCode: string, toCode: string) => {
-      const direct = fromCode + "-" + toCode;
-      const reverse = toCode + "-" + fromCode;
-      const realMinutes = routeDurationMinutes[direct] || routeDurationMinutes[reverse] || 100;
-      const gameSeconds = Math.round(realMinutes * 60 / 4);
-      const minutes = Math.floor(gameSeconds / 60);
-      const seconds = gameSeconds % 60;
-      return minutes + "m " + String(seconds).padStart(2, "0") + "s";
-    };
-    const updateRoute = () => {
-      if (!departure || !arrival) return;
-      const duration = document.querySelector<HTMLElement>("#briefing-duration");
-      if (duration) duration.textContent = getGameDurationLabel(departure.value, arrival.value);
-      const from = departure.options[departure.selectedIndex];
-      const to = arrival.options[arrival.selectedIndex];
-      document.querySelector("#from-code")!.textContent = departure.value;
-      document.querySelector("#from-name")!.textContent = from.text.split(" · ")[0] + " · " + from.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      document.querySelector("#to-code")!.textContent = arrival.value;
-      const briefingFrom = document.querySelector<HTMLElement>("#briefing-from-code");
-      const briefingTo = document.querySelector<HTMLElement>("#briefing-to-code");
-      if (briefingFrom) briefingFrom.textContent = departure.value;
-      if (briefingTo) briefingTo.textContent = arrival.value;
-      document.querySelector("#to-name")!.textContent = to.text.split(" · ")[0] + " · " + to.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      const getAirportTitle = (option: HTMLOptionElement) => option.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      const fromPhoto = document.querySelector<HTMLImageElement>("#departure-photo");
-      const toPhoto = document.querySelector<HTMLImageElement>("#arrival-photo");
-      if (fromPhoto) {
-        const photoUrl = airportPhotoMap[departure.value];
-        if (photoUrl) { fromPhoto.src = photoUrl; fromPhoto.parentElement?.classList.remove("no-photo"); fromPhoto.alt = "Bandara " + getAirportTitle(from); }
-        else { fromPhoto.removeAttribute("src"); fromPhoto.parentElement?.classList.add("no-photo"); fromPhoto.alt = "Foto bandara belum tersedia"; }
-      }
-      if (toPhoto) {
-        const photoUrl = airportPhotoMap[arrival.value];
-        if (photoUrl) { toPhoto.src = photoUrl; toPhoto.parentElement?.classList.remove("no-photo"); toPhoto.alt = "Bandara " + getAirportTitle(to); }
-        else { toPhoto.removeAttribute("src"); toPhoto.parentElement?.classList.add("no-photo"); toPhoto.alt = "Foto bandara belum tersedia"; }
-      }
-      const setPhotoText = (selector: string, value: string) => { const el = document.querySelector<HTMLElement>(selector); if (el) el.textContent = value; };
-      setPhotoText("#departure-photo-name", getAirportTitle(from));
-      setPhotoText("#arrival-photo-name", getAirportTitle(to));
-      setPhotoText("#departure-photo-code", departure.value + " · " + from.text.split(" · ")[0].toUpperCase());
-      setPhotoText("#arrival-photo-code", arrival.value + " · " + to.text.split(" · ")[0].toUpperCase());
-    };
-    departure?.addEventListener("change", updateRoute);
-    arrival?.addEventListener("change", updateRoute);
-    const aircraftSelect = document.querySelector<HTMLSelectElement>("#aircraft");
-    aircraftSelect?.addEventListener("change", () => {
-      const id = aircraftSelect.value;
-      const photo = document.querySelector<HTMLImageElement>("#planner-aircraft-photo");
-      const name = document.querySelector<HTMLElement>("#planner-aircraft-name");
-      if (photo) { photo.src = aircraftPhotoMap[id] || ""; photo.alt = aircraftNameById[id] || "Aircraft"; }
-      if (name) name.textContent = aircraftNameById[id] || "Aircraft";
-    });
-    updateRoute();
-    document.querySelector("#flight-form")?.addEventListener("submit", event => {
-      event.preventDefault();
-      const status = document.querySelector<HTMLElement>("#draft-status");
-      if (departure?.value === arrival?.value) {
-        if (status) status.textContent = "Departure dan arrival harus berbeda.";
-        return;
-      }
-      const aircraft = document.querySelector<HTMLSelectElement>("#aircraft");
-      const aircraftCatalog: Record<string,string> = {A320:"Airbus A320 family",B737:"Boeing 737 family",A330:"Airbus A330 family",B777:"Boeing 777 family"};
-      const aircraftId = aircraft?.value || "A320";
-      const aircraftName = aircraftCatalog[aircraftId] || "Aircraft";
-      let profile: Record<string, unknown> = {};
-      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
-      const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
-      if (!owned.includes(aircraftId)) {
-        if (status) status.textContent = "Pesawat ini belum dimiliki. Pilih pesawat dari Hangar.";
-        return;
-      }
-      profile.activeAircraft = aircraftId;
-      profile.flightSetup = {departure: departure?.value || "WIII", arrival: arrival?.value || "WARR", aircraftId};
-      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
-      const weather = ["Clear", "Cloudy", "Light rain"][Math.floor(Math.random() * 3)];
-      const time = ["Day", "Sunset", "Night"][Math.floor(Math.random() * 3)];
-      const setText = (id: string, value: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = value; };
-      setText("#briefing-aircraft", aircraftName.toUpperCase());
-      setText("#briefing-weather", weather);
-      setText("#briefing-time", time);
-      setText("#briefing-distance", "Direct route");
-      setText("#briefing-duration", getGameDurationLabel(departure?.value || "WIII", arrival?.value || "WARR"));
-      if (status) status.textContent = "Flight briefing ready: " + departure?.value + " → " + arrival?.value + ". Game scenario only.";
-      const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
-      if (startButton) startButton.disabled = false;
-    });
+    const departure=document.querySelector<HTMLSelectElement>("#departure");
+    const arrival=document.querySelector<HTMLSelectElement>("#arrival");
+    const aircraft=document.querySelector<HTMLSelectElement>("#aircraft");
+    if(!departure||!arrival||!aircraft)return;
+    const picker=document.createElement("div");picker.className="picker-backdrop";picker.id="selection-picker";
+    picker.innerHTML='<section class="picker-sheet"><div class="picker-handle"></div><div class="picker-head"><div><div class="eyebrow" id="picker-eyebrow">SELECT</div><h2 id="picker-title">Choose</h2></div><button type="button" id="close-picker">✕</button></div><div class="picker-grid" id="picker-options"></div></section>';document.body.appendChild(picker);
+    let kind:"departure"|"arrival"|"aircraft"="departure";
+    const open=(next:"departure"|"arrival"|"aircraft")=>{kind=next;const title=document.querySelector<HTMLElement>("#picker-title");if(title)title.textContent=next==="aircraft"?"Choose aircraft":next==="departure"?"Departure airport":"Arrival airport";const source=next==="aircraft"?aircraft:next==="departure"?departure:arrival;const options=document.querySelector<HTMLElement>("#picker-options");if(options)options.innerHTML=Array.from(source.options).map(o=>{const image=next==="aircraft"?aircraftPhotoMap[o.value]:airportPhotoMap[o.value];return '<button type="button" class="selection-card" data-choice="'+o.value+'">'+(image?'<img src="'+image+'" alt="">':'<span class="selection-placeholder">AIRPORT PHOTO COMING SOON</span>')+'<span class="selection-card-copy"><strong>'+o.text+'</strong><small>'+o.value+'</small></span></button>'}).join("");picker.classList.add("is-open")};
+    const close=()=>picker.classList.remove("is-open");
+    const trigger=(select:HTMLSelectElement,label:"departure"|"arrival"|"aircraft")=>{select.classList.add("native-picker-hidden");const button=document.createElement("button");button.type="button";button.className="picker-trigger";button.innerHTML='<span>'+label.toUpperCase()+'</span><strong>'+select.options[select.selectedIndex].text+'</strong><b>CHANGE ↗</b>';select.insertAdjacentElement("afterend",button);button.addEventListener("click",()=>open(label));return button};
+    const fromButton=trigger(departure,"departure"),toButton=trigger(arrival,"arrival"),planeButton=trigger(aircraft,"aircraft");
+    picker.querySelector("#close-picker")?.addEventListener("click",close);picker.addEventListener("click",e=>{if(e.target===picker)close()});
+    picker.querySelector("#picker-options")?.addEventListener("click",e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-choice]");if(!button)return;const select=kind==="departure"?departure:kind==="arrival"?arrival:aircraft;select.value=button.dataset.choice||select.value;select.dispatchEvent(new Event("change",{bubbles:true}));const target=kind==="departure"?fromButton:kind==="arrival"?toButton:planeButton;target.querySelector("strong")!.textContent=select.options[select.selectedIndex].text;close()});
+    const start=document.querySelector<HTMLButtonElement>("#start-briefed-flight");if(start){start.disabled=false;start.textContent="START FLIGHT ✈"}
+    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("prototype",true)});
   }
   document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
     const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
@@ -528,7 +450,7 @@ function playFlightCinematic(onComplete: () => void) {
   overlay.querySelector<HTMLButtonElement>(".cinema-skip")?.addEventListener("click", finish);
 }
 
-setSection("overview");
+setSection("flight");
 const startScreen = document.querySelector<HTMLElement>("#start-screen");
 const appShell = document.querySelector<HTMLElement>("#app-shell");
 document.querySelectorAll<HTMLButtonElement>("[data-start-section]").forEach(button => {
