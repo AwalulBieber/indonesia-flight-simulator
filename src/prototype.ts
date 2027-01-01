@@ -291,6 +291,56 @@ export function mountPrototype(): () => void {
   cockpitShell.material = panelMat;
   cockpitShell.isVisible = false;
 
+
+  // Framing, pilot controls and small cabin details for a richer interior view.
+  const frameMat = material("cockpit-window-frame", new Color3(0.16, 0.22, 0.28), 0.5);
+  const windshieldGlass = material("cockpit-inner-glass", new Color3(0.035, 0.13, 0.18), 0.22);
+  const windowPanel = MeshBuilder.CreateBox("forward-windshield-inner", { width: 1.95, height: 0.72, depth: 0.045 }, scene);
+  windowPanel.position.set(3.4, 3.0, 0.72);
+  windowPanel.material = windshieldGlass;
+  for (const x of [2.38, 3.4, 4.42]) {
+    const pillar = MeshBuilder.CreateBox("windshield-pillar", { width: 0.09, height: 0.86, depth: 0.12 }, scene);
+    pillar.position.set(x, 3.0, 0.68);
+    pillar.material = frameMat;
+  }
+  const windshieldTop = MeshBuilder.CreateBox("windshield-top-frame", { width: 2.12, height: 0.1, depth: 0.13 }, scene);
+  windshieldTop.position.set(3.4, 3.43, 0.7);
+  windshieldTop.material = frameMat;
+  const glareShield = MeshBuilder.CreateBox("instrument-glare-shield", { width: 2.72, height: 0.12, depth: 0.42 }, scene);
+  glareShield.position.set(3.4, 2.88, 0.94);
+  glareShield.material = panelMat;
+  for (const x of [2.75, 4.05]) {
+    const yokeStem = MeshBuilder.CreateCylinder("control-column", { height: 0.42, diameter: 0.07 }, scene);
+    yokeStem.position.set(x, 2.3, 1.58);
+    yokeStem.material = trimMat;
+    const yoke = MeshBuilder.CreateTorus("control-yoke", { diameter: 0.46, thickness: 0.065, tessellation: 18 }, scene);
+    yoke.rotation.x = Math.PI / 2;
+    yoke.position.set(x, 2.52, 1.48);
+    yoke.material = trimMat;
+    const yokeGrip = MeshBuilder.CreateBox("yoke-grip", { width: 0.5, height: 0.07, depth: 0.1 }, scene);
+    yokeGrip.position.set(x, 2.52, 1.48);
+    yokeGrip.material = frameMat;
+    const pedalBase = MeshBuilder.CreateBox("rudder-pedal-base", { width: 0.48, height: 0.08, depth: 0.48 }, scene);
+    pedalBase.position.set(x, 1.88, 0.95);
+    pedalBase.material = trimMat;
+    const pedalFace = MeshBuilder.CreateBox("rudder-pedal-face", { width: 0.34, height: 0.28, depth: 0.08 }, scene);
+    pedalFace.position.set(x, 2.02, 0.78);
+    pedalFace.material = panelMat;
+  }
+  for (const x of [2.48, 2.92, 3.36, 3.8, 4.24]) {
+    const button = MeshBuilder.CreateCylinder("panel-button", { height: 0.055, diameter: 0.1, tessellation: 10 }, scene);
+    button.position.set(x, 2.35, 0.76);
+    button.material = x === 3.36 ? yellowMat : trimMat;
+  }
+  const centerDisplay = MeshBuilder.CreateBox("pedestal-display", { width: 0.42, height: 0.22, depth: 0.035 }, scene);
+  centerDisplay.position.set(3.4, 2.31, 1.35);
+  centerDisplay.material = screenMat;
+  const cabinDivider = MeshBuilder.CreateBox("cockpit-cabin-divider", { width: 2.8, height: 1.7, depth: 0.12 }, scene);
+  cabinDivider.position.set(3.4, 2.65, 4.0);
+  cabinDivider.material = frameMat;
+  const cabinDoor = MeshBuilder.CreateBox("cockpit-divider-door", { width: 0.72, height: 1.48, depth: 0.05 }, scene);
+  cabinDoor.position.set(3.4, 2.55, 3.91);
+  cabinDoor.material = panelMat;
   const exteriorMeshes = [fuselage, nose, windshield];
   const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
