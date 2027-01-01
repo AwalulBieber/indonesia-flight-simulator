@@ -411,11 +411,7 @@ function setSection(section: Section, startFlight = false) {
     const start=document.querySelector<HTMLButtonElement>("#start-briefed-flight");if(start){start.disabled=false;start.textContent="START FLIGHT ✈"}
     start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("prototype",true)});
   }
-  document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
-    const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
-    if (startButton?.disabled) return;
-    setSection("prototype", true);
-  });
+
 }
 
 function playFlightCinematic(onComplete: () => void) {
