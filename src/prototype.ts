@@ -706,10 +706,11 @@ export function mountPrototype(): () => void {
   ];
   let selectedDestination = 0;
   let routeDistance = 0;
+  let flightLanded = false;
   const routeLength = 45;
   const updateFlightProgress = () => {
     const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
-    const phase = percent >= 100 ? "LANDING READY" : percent >= 72 ? "APPROACH" : "EN ROUTE";
+    const phase = flightLanded ? "LANDED" : percent >= 100 ? "LANDING READY" : percent >= 72 ? "APPROACH" : "EN ROUTE";
     const fill = document.querySelector<HTMLElement>("#flight-progress-fill");
     const percentLabel = document.querySelector<HTMLElement>("#flight-progress-percent");
     const waypointLabel = document.querySelector<HTMLElement>("#flight-progress-waypoint");
@@ -720,6 +721,8 @@ export function mountPrototype(): () => void {
     if (waypointLabel) waypointLabel.textContent = "PHASE · " + phase;
     if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
     if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
+    const landButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="land-flight"]');
+    if (landButton) { landButton.disabled = percent < 100 || flightLanded; landButton.textContent = flightLanded ? "Landing complete" : "Complete landing"; }
   };
 
   let flightVertical = 0;
@@ -1024,11 +1027,25 @@ export function mountPrototype(): () => void {
         button.textContent = flightActive ? "Pause flight" : "Resume flight";
         button.classList.toggle("selected", flightActive);
         flightStatus(flightActive ? "Free-flight controls active" : "Flight paused");
+      } else if (action === "land-flight") {
+        if (routeDistance >= routeLength && !flightLanded) {
+          flightLanded = true;
+          flightActive = false;
+          flightThrottle = 0;
+          flightSteering = 0;
+          updateAnalogVisuals();
+          updateFlightProgress();
+          const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
+          if (start) { start.textContent = "Flight landed"; start.classList.remove("selected"); }
+          flightStatus("Landing completed");
+        }
       } else if (action === "flight-reset") {
         flightActive = false;
+        flightLanded = false;
         flightThrottle = 0;
         flightSteering = 0;
         routeDistance = 0;
+        flightLanded = false;
         updateFlightProgress();
         flightOffset.set(0, 0, 0);
         flightVisualParts.forEach((mesh, index) => { mesh.position.copyFrom(flightOriginalPositions[index]); mesh.rotation.z = 0; });
@@ -1310,7 +1327,12 @@ export function mountPrototype(): () => void {
       const forward = flightThrottle * 5.5 * delta;
       if (routeDistance < routeLength) {
         routeDistance = Math.min(routeLength, routeDistance + forward);
-        if (routeDistance >= routeLength) flightStatus("Destination reached · landing ready");
+        if (routeDistance >= routeLength) {
+          flightStatus("Destination reached · landing ready");
+          flightActive = false;
+          const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
+          if (start) { start.textContent = "Resume flight"; start.classList.remove("selected"); }
+        }
       }
       const lateral = flightSteering * forward * 0.55;
       const movement = new Vector3(lateral, 0, -forward);
