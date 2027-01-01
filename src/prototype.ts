@@ -1,7 +1,7 @@
 import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { onSharedAircraftState, sendSharedAircraftState, type SharedAircraftState } from "./multiplayer";
 
-export function mountPrototype(): () => void {
+export function mountPrototype(startWithCinematic = false): () => void {
   const canvas = document.querySelector<HTMLCanvasElement>("#sim-canvas");
   if (!canvas) return () => undefined;
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true }, true);
@@ -1677,6 +1677,53 @@ export function mountPrototype(): () => void {
     handlers.push(() => button.removeEventListener("click", handler));
   });
 
+  let cinematicObserver: ReturnType<typeof scene.onBeforeRenderObservable.add> | undefined;
+  const beginAirportCinematic = () => {
+    document.querySelector<HTMLButtonElement>('[data-camera="terminal"]')?.click();
+    document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]')?.click();
+    const overlay = document.createElement("div");
+    overlay.className = "ifs-3d-cinematic";
+    overlay.innerHTML = "<div class='ifs-3d-cinematic-copy'><small>INDONESIA FLIGHT SIMULATOR</small><strong id='ifs-cinema-title'>AIRPORT OPERATIONS</strong><span id='ifs-cinema-subtitle'>Aktivitas area terminal dan apron</span></div><button type='button' class='ifs-3d-cinematic-skip'>SKIP</button>";
+    document.body.appendChild(overlay);
+    camera.detachControl();
+    const start = performance.now();
+    const initial = { alpha: camera.alpha, beta: camera.beta, radius: camera.radius, target: camera.target.clone(), at: 0 };
+    const shots = [
+      { at: 0, alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9), title: "AIRPORT OPERATIONS", subtitle: "Aktivitas area terminal dan apron" },
+      { at: 2600, alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 36, target: new Vector3(16, 2.3, 8), title: "AIRCRAFT PREPARATION", subtitle: "Pesawat dan layanan darat dalam satu scene 3D" },
+      { at: 5400, alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 18, target: new Vector3(3.4, 2.5, 2), title: "FLIGHT DECK", subtitle: "Mendekati pesawat virtual" }
+    ];
+    let ended = false;
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      if (cinematicObserver) scene.onBeforeRenderObservable.remove(cinematicObserver);
+      cinematicObserver = undefined;
+      overlay.remove();
+      document.querySelector<HTMLButtonElement>('[data-camera="cockpit"]')?.click();
+      camera.attachControl(canvas, true);
+    };
+    overlay.querySelector<HTMLButtonElement>(".ifs-3d-cinematic-skip")?.addEventListener("click", finish);
+    cinematicObserver = scene.onBeforeRenderObservable.add(() => {
+      const elapsed = performance.now() - start;
+      if (elapsed >= 7900) { finish(); return; }
+      const index = elapsed < shots[1].at ? 0 : elapsed < shots[2].at ? 1 : 2;
+      const next = shots[index];
+      const prev = index === 0 ? initial : shots[index - 1];
+      const segmentStart = index === 0 ? 0 : prev.at;
+      const segmentEnd = index === 0 ? 2200 : next.at;
+      const progress = Math.max(0, Math.min(1, (elapsed - segmentStart) / Math.max(1, segmentEnd - segmentStart)));
+      const eased = progress * progress * (3 - 2 * progress);
+      camera.alpha = prev.alpha + (next.alpha - prev.alpha) * eased;
+      camera.beta = prev.beta + (next.beta - prev.beta) * eased;
+      camera.radius = prev.radius + (next.radius - prev.radius) * eased;
+      camera.setTarget(Vector3.Lerp(prev.target, next.target, eased));
+      const title = overlay.querySelector<HTMLElement>("#ifs-cinema-title");
+      const subtitle = overlay.querySelector<HTMLElement>("#ifs-cinema-subtitle");
+      if (title && subtitle) { title.textContent = next.title; subtitle.textContent = next.subtitle; }
+    });
+  };
+  if (startWithCinematic) beginAirportCinematic();
   const boardingObserver = scene.onBeforeRenderObservable.add(() => {
     if (deboardingStartedAt >= 0 && !deboardingComplete) {
       const elapsed = performance.now() - deboardingStartedAt;
