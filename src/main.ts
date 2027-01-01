@@ -8,7 +8,6 @@ const sections: { id: Section; label: string; icon: string }[] = [
   { id: "hangar", label: "Hangar", icon: "✈" },
   { id: "academy", label: "Academy", icon: "◎" },
   { id: "multiplayer", label: "Multiplayer", icon: "⌘" },
-  { id: "prototype", label: "3D lab", icon: "◈" },
   { id: "flightlog", label: "Flight log", icon: "▤" },
 ];
 
@@ -50,7 +49,7 @@ app.innerHTML = `
       <nav class="side-nav" aria-label="Main navigation">
         ${sections.map(item => `<button class="nav-item ${item.id === "overview" ? "active" : ""}" data-section="${item.id}"><span class="nav-icon">${item.icon}</span><span>${item.label}</span></button>`).join("")}
       </nav>
-      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.2.0 · 3D PROTOTYPE</span></div>
+      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">FLIGHT DECK · EARLY ACCESS</span></div>
     </aside>
     <main class="main-content">
       <header class="topbar"><div class="breadcrumb"><button class="menu-return" id="menu-return" type="button">← MENU</button><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" data-section="profile" aria-label="Pilot profile">P</button></div></header>
@@ -218,7 +217,7 @@ function pilotProfile() {
 const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer:renderMultiplayer, cinematic:() => `<section class="cinematic-route" aria-label="Flight cinematic"></section>`, prototype, flightlog, profile:pilotProfile};
 let stopPrototype: (() => void) | undefined;
 function setSection(section: Section, startFlight = false) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "cinematic" ? "FLIGHT CINEMATIC" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "cinematic" ? "FLIGHT CINEMATIC" : section === "prototype" ? "FLIGHT DECK" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
   stopPrototype?.();
