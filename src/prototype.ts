@@ -341,6 +341,50 @@ export function mountPrototype(): () => void {
   const cabinDoor = MeshBuilder.CreateBox("cockpit-divider-door", { width: 0.72, height: 1.48, depth: 0.05 }, scene);
   cabinDoor.position.set(3.4, 2.55, 3.91);
   cabinDoor.material = panelMat;
+  // Passenger cabin blockout: lightweight seats, aisle, sidewalls and overhead bins.
+  const cabinFloor = MeshBuilder.CreateBox("passenger-cabin-floor", { width: 2.15, height: 0.12, depth: 9.8 }, scene);
+  cabinFloor.position.set(3.4, 2.05, 9.0);
+  cabinFloor.material = roofMat;
+  const cabinWallMat = material("cabin-sidewall", new Color3(0.68, 0.73, 0.77), 0.75);
+  const cabinSeatMat = material("passenger-seat-fabric", new Color3(0.08, 0.29, 0.36), 0.9);
+  const cabinTrimMat = material("passenger-seat-trim", new Color3(0.24, 0.33, 0.38), 0.65);
+  const aisleMat = material("cabin-aisle", new Color3(0.28, 0.31, 0.34), 0.95);
+  const aisle = MeshBuilder.CreateBox("cabin-center-aisle", { width: 0.42, height: 0.025, depth: 9.5 }, scene);
+  aisle.position.set(3.4, 2.13, 9.0);
+  aisle.material = aisleMat;
+  const cabinSideLeft = MeshBuilder.CreateBox("cabin-left-sidewall", { width: 0.08, height: 1.55, depth: 9.8 }, scene);
+  cabinSideLeft.position.set(2.32, 2.78, 9.0);
+  cabinSideLeft.material = cabinWallMat;
+  const cabinSideRight = cabinSideLeft.clone("cabin-right-sidewall");
+  if (cabinSideRight) cabinSideRight.position.x = 4.48;
+  const overheadBins: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  for (const x of [2.55, 4.25]) {
+    const bin = MeshBuilder.CreateBox("overhead-baggage-bin", { width: 0.48, height: 0.38, depth: 9.5 }, scene);
+    bin.position.set(x, 3.42, 9.0);
+    bin.material = cabinTrimMat;
+    overheadBins.push(bin);
+    const binDoor = MeshBuilder.CreateBox("overhead-bin-door", { width: 0.035, height: 0.28, depth: 9.25 }, scene);
+    binDoor.position.set(x + (x < 3.4 ? 0.25 : -0.25), 3.37, 9.0);
+    binDoor.material = cabinWallMat;
+    overheadBins.push(binDoor);
+  }
+  const passengerSeats: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  for (let row = 0; row < 8; row++) {
+    const z = 5.0 + row * 1.08;
+    for (const x of [2.82, 3.4, 3.98]) {
+      const base = MeshBuilder.CreateBox("passenger-seat-base", { width: 0.48, height: 0.16, depth: 0.52 }, scene);
+      base.position.set(x, 2.23, z);
+      base.material = cabinTrimMat;
+      const back = MeshBuilder.CreateBox("passenger-seat-back", { width: 0.48, height: 0.68, depth: 0.16 }, scene);
+      back.position.set(x, 2.62, z + 0.2);
+      back.material = cabinSeatMat;
+      const head = MeshBuilder.CreateBox("passenger-seat-headrest", { width: 0.34, height: 0.2, depth: 0.18 }, scene);
+      head.position.set(x, 3.05, z + 0.2);
+      head.material = cabinTrimMat;
+      passengerSeats.push(base, back, head);
+    }
+  }
+  const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats];
   const exteriorMeshes = [fuselage, nose, windshield];
   const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
@@ -348,7 +392,8 @@ export function mountPrototype(): () => void {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
-    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },\n    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget }
+    top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },\n    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
+    cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) }
   };
   const presetButtons = document.querySelectorAll<HTMLButtonElement>("[data-camera]");
   const handlers: Array<() => void> = [];
@@ -356,7 +401,8 @@ export function mountPrototype(): () => void {
     const handler = () => {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
-      exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });\n      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;\n      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;\n      camera.setTarget(preset.target || target);\n      camera.alpha = preset.alpha;
+      exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
+      cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });\n      camera.lowerRadiusLimit = preset.cockpit ? 2.2 : 9;\n      camera.upperRadiusLimit = preset.cockpit ? 8 : 70;\n      camera.setTarget(preset.target || target);\n      camera.alpha = preset.alpha;
       camera.beta = preset.beta;
       camera.radius = preset.radius;
       presetButtons.forEach(item => item.classList.toggle("selected", item === button));
