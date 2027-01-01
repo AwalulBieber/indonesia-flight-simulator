@@ -19,6 +19,7 @@ export function mountPrototype(): () => void {
   const clockElement = document.querySelector<HTMLElement>("#world-clock");
   const weatherElement = document.querySelector<HTMLElement>("#world-weather");
   const temperatureElement = document.querySelector<HTMLElement>("#world-temperature");
+  const visibilityElement = document.querySelector<HTMLElement>("#world-visibility");
   const airportWorldLocations: Record<string, { name: string; latitude: number; longitude: number; timezone: string }> = {
     WIII: { name: "Jakarta", latitude: -6.1256, longitude: 106.6559, timezone: "Asia/Jakarta" },
     WARR: { name: "Surabaya", latitude: -7.3798, longitude: 112.7870, timezone: "Asia/Jakarta" },
@@ -1817,6 +1818,14 @@ export function mountPrototype(): () => void {
       const scale = 0.55 + phaseOffset * 1.35;
       ripple.scaling.set(scale, scale, scale);
     });
+    const visibilityLabel = weatherIsFoggy || (weatherIsStormy && worldCloudCover >= 85)
+      ? "LOW"
+      : weatherIsStormy || (weatherIsWet && worldCloudCover >= 70)
+        ? "REDUCED"
+        : cloudCoverage >= 65
+          ? "MODERATE"
+          : "GOOD";
+    if (visibilityElement) visibilityElement.textContent = "VISIBILITY · " + visibilityLabel;
     const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
     const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
     const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
