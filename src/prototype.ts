@@ -21,6 +21,8 @@ export function mountPrototype(): () => void {
   const temperatureElement = document.querySelector<HTMLElement>("#world-temperature");
   const weatherLocation = { name: "Jakarta", latitude: -6.1256, longitude: 106.6559, timezone: "Asia/Jakarta" };
   let worldWeatherCode = -1;
+  let worldWindSpeed = 0;
+  let turbulenceStrength = 0;
   let weatherRefreshTimer = 0;
   const weatherLabel = (code: number) => {
     if (code === 0) return "CLEAR";
@@ -46,19 +48,27 @@ export function mountPrototype(): () => void {
       const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number } };
+      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number; wind_speed_10m?: number } };
       const current = data.current;
       if (!current || typeof current.weather_code !== "number") throw new Error("Weather data unavailable");
       worldWeatherCode = current.weather_code;
+      worldWindSpeed = typeof current.wind_speed_10m === "number" ? current.wind_speed_10m : 0;
       const label = weatherLabel(worldWeatherCode);
+      turbulenceStrength = label === "THUNDERSTORM" ? 5 : worldWindSpeed >= 35 ? 4 : label === "RAIN" || label === "SHOWERS" || worldWindSpeed >= 20 ? 2.5 : worldWindSpeed >= 12 ? 1 : 0;
       if (weatherElement) weatherElement.textContent = "WEATHER · " + label;
       if (temperatureElement) temperatureElement.textContent = typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) + "°C" : "--°C";
+      const windElement = document.querySelector<HTMLElement>("#world-wind");
+      if (windElement) windElement.textContent = "WIND · " + Math.round(worldWindSpeed) + " KM/H";
       scene.fogMode = Scene.FOGMODE_EXP;
       scene.fogDensity = label === "FOG" ? 0.035 : label === "RAIN" || label === "SHOWERS" || label === "THUNDERSTORM" ? 0.012 : label === "CLOUDY" ? 0.004 : 0;
       scene.fogColor = new Color3(0.48, 0.57, 0.63);
     } catch {
       if (weatherElement) weatherElement.textContent = "WEATHER · DATA UNAVAILABLE";
       if (temperatureElement) temperatureElement.textContent = "--°C";
+      worldWindSpeed = 0;
+      turbulenceStrength = 0;
+      const windElement = document.querySelector<HTMLElement>("#world-wind");
+      if (windElement) windElement.textContent = "WIND · --";
     }
   };
   updateWorldClock();
@@ -882,6 +892,8 @@ export function mountPrototype(): () => void {
       const target = Math.max(0, Math.round(targetGameDurationSeconds));
       timeLabel.textContent = "TIME · " + formatTime(elapsed) + " / EST. " + formatTime(target);
     }
+    const turbulenceLabel = document.querySelector<HTMLElement>("#flight-turbulence-status");
+    if (turbulenceLabel) turbulenceLabel.textContent = "AIR · " + (turbulenceStrength >= 4 ? "ROUGH" : turbulenceStrength >= 2 ? "BUMPY" : turbulenceStrength > 0 ? "LIGHT" : "SMOOTH");
     const remainingLabel = document.querySelector<HTMLElement>("#flight-remaining-status");
     if (remainingLabel) {
       const remainingDistance = Math.max(0, routeLength - routeDistance);
@@ -1592,7 +1604,8 @@ export function mountPrototype(): () => void {
       }
     }
     if (flightActive && flightThrottle > 0) {
-      simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
+      const weatherDrift = Math.sin(flightElapsedSeconds * 2.4) * turbulenceStrength * 0.12;
+      simulatedHeading = (simulatedHeading + (flightSteering * 34 + weatherDrift) * delta + 360) % 360;
       updateFlightProgress();
       const forward = flightThrottle * (routeLength / targetGameDurationSeconds) * delta; // 4x time compression: game duration is one quarter of the route estimate.
       if (routeDistance < routeLength) {
