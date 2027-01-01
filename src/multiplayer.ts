@@ -18,6 +18,9 @@ type RoomPlayer = {
   joinedAt: number;
 };
 
+type AtcEvent = { id: string; senderId: string; sender: string; airport: string; kind: "request" | "instruction"; text: string; sentAt: number };
+let atcEvents: AtcEvent[] = [];
+
 type ChatMessage = {
   id: string;
   senderId: string;
@@ -90,6 +93,32 @@ function renderMessages() {
   target.scrollTop = target.scrollHeight;
 }
 
+function renderAtc() {
+  const panel = document.querySelector<HTMLElement>("#mp-atc-panel");
+  const feed = document.querySelector<HTMLElement>("#mp-atc-feed");
+  const controls = document.querySelector<HTMLElement>("#mp-atc-controls");
+  const requests = document.querySelector<HTMLElement>("#mp-atc-requests");
+  if (!panel || !feed || !controls || !requests) return;
+  const player = activeRoomPlayer || currentPlayer();
+  panel.hidden = !roomChannel;
+  controls.hidden = player.role !== "ATC virtual";
+  requests.hidden = player.role !== "Pilot";
+  const relevant = atcEvents.filter(item => item.airport === player.airport).slice(-12);
+  feed.innerHTML = relevant.length ? relevant.map(item => {
+    const time = new Date(item.sentAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    return `<div class="mp-atc-event"><div><strong>${escapeHtml(item.sender)}</strong><small>${escapeHtml(item.airport)} · ${time}</small></div><p>${item.kind === "request" ? "REQUEST" : "ATC"} · ${escapeHtml(item.text)}</p></div>`;
+  }).join("") : '<div class="mp-empty">Belum ada komunikasi ATC di bandara ini.</div>';
+}
+function broadcastAtc(kind: AtcEvent["kind"], text: string) {
+  if (!roomChannel) return;
+  const player = activeRoomPlayer || currentPlayer();
+  const event: AtcEvent = { id: crypto.randomUUID(), senderId: playerId, sender: player.name, airport: player.airport, kind, text: text.slice(0, 100), sentAt: Date.now() };
+  atcEvents.push(event);
+  atcEvents = atcEvents.slice(-30);
+  renderAtc();
+  void roomChannel.send({ type: "broadcast", event: "atc-event", payload: event });
+}
+
 function updateRoomView() {
   const lobby = document.querySelector<HTMLElement>("#mp-lobby");
   const active = document.querySelector<HTMLElement>("#mp-active-room");
@@ -105,6 +134,7 @@ function updateRoomView() {
   if (count) count.textContent = String(roomPlayers.length);
   renderPlayers();
   renderMessages();
+  renderAtc();
 }
 
 function updatePresence() {
@@ -121,6 +151,7 @@ async function connectToRoom(code: string) {
   connectionStatus = "Menghubungkan...";
   roomPlayers = [];
   roomMessages = [];
+  atcEvents = [];
   updateRoomView();
   const activeRole = document.querySelector<HTMLSelectElement>("#mp-active-room #mp-role");
   const activeAirport = document.querySelector<HTMLSelectElement>("#mp-active-room #mp-airport");
@@ -167,6 +198,14 @@ async function connectToRoom(code: string) {
         updatedAt: typeof state.updatedAt === "number" ? state.updatedAt : Date.now()
       };
       aircraftStateListeners.forEach(listener => listener(safeState));
+    })
+    .on("broadcast", { event: "atc-event" }, ({ payload }) => {
+      const item = payload as Partial<AtcEvent>;
+      if (!item || typeof item.text !== "string" || typeof item.senderId !== "string" || typeof item.airport !== "string") return;
+      if (item.senderId === playerId) return;
+      atcEvents.push({ id: typeof item.id === "string" ? item.id : crypto.randomUUID(), senderId: item.senderId, sender: typeof item.sender === "string" ? item.sender.slice(0, 24) : "Player", airport: item.airport.slice(0, 8), kind: item.kind === "instruction" ? "instruction" : "request", text: item.text.slice(0, 100), sentAt: typeof item.sentAt === "number" ? item.sentAt : Date.now() });
+      atcEvents = atcEvents.slice(-30);
+      renderAtc();
     })
     .on("broadcast", { event: "chat" }, ({ payload }) => {
       const item = payload as Partial<ChatMessage>;
@@ -252,6 +291,13 @@ export function renderMultiplayer() {
           <div class="mp-room-stats"><div><strong id="mp-player-count">${roomPlayers.length}</strong><small>PLAYERS ONLINE</small></div><div><strong>Realtime</strong><small>SHARED ROOM</small></div></div>
           <div class="mp-subheading"><strong>Players in room</strong><span>LIVE</span></div><div id="mp-player-list" class="mp-player-list"></div>
           <div class="mp-form-grid mp-update-grid"><label>Peran<select id="mp-role"><option>Pilot</option><option>ATC virtual</option><option>Ground crew</option><option>Penumpang</option></select></label><label>Status<select id="mp-status"><option>Ready</option><option>Di bandara</option><option>Boarding</option><option>Terbang</option><option>Landing</option></select></label><label>Bandara<select id="mp-airport"><option value="WIII">Jakarta · WIII</option><option value="WARR">Surabaya · WARR</option><option value="WADD">Bali · WADD</option><option value="WIMM">Medan · WIMM</option><option value="WALL">Makassar · WALL</option><option value="WAOO">Banjarmasin · WAOO</option><option value="WIOO">Pontianak · WIOO</option><option value="WAKK">Jayapura · WAKK</option></select></label></div>
+          <section id="mp-atc-panel" class="mp-atc-panel">
+            <div class="panel-heading"><div><div class="eyebrow">AIR TRAFFIC CONTROL</div><h2>ATC frequency</h2></div><span class="status-label">LIVE</span></div>
+            <div id="mp-atc-feed" class="mp-atc-feed"></div>
+            <div id="mp-atc-requests" class="mp-atc-actions" hidden><strong>Request to ATC</strong><button type="button" data-atc-request="Request pushback">Request pushback</button><button type="button" data-atc-request="Request taxi">Request taxi</button><button type="button" data-atc-request="Request takeoff">Request takeoff</button><button type="button" data-atc-request="Request landing">Request landing</button></div>
+            <div id="mp-atc-controls" class="mp-atc-actions" hidden><strong>ATC instructions</strong><button type="button" data-atc-instruction="Clearance approved">Approve clearance</button><button type="button" data-atc-instruction="Hold position">Hold position</button><button type="button" data-atc-instruction="Taxi approved">Taxi approved</button><button type="button" data-atc-instruction="Takeoff cleared">Takeoff cleared</button><button type="button" data-atc-instruction="Landing cleared">Landing cleared</button></div>
+            <p class="form-hint">Komunikasi ini adalah gameplay simulasi. Instruksi hanya berlaku di dalam game.</p>
+          </section>
           <button class="camera-button mp-leave-button" id="mp-leave-room" type="button">Keluar dari room</button>
         </article>
         <article class="panel mp-chat-panel"><div class="panel-heading"><div><div class="eyebrow">ROOM COMMUNICATION</div><h2>Live chat</h2></div><span class="status-label">LIVE</span></div><div id="mp-chat-messages" class="mp-chat-messages"></div><form id="mp-chat-form" class="mp-chat-form"><input id="mp-chat-input" maxlength="180" placeholder="Tulis pesan..." autocomplete="off" aria-label="Pesan chat"><button class="primary-button" type="submit">Kirim</button></form></article>
@@ -306,6 +352,7 @@ export function mountMultiplayer() {
     roomCode = "";
     roomPlayers = [];
     roomMessages = [];
+    atcEvents = [];
     connectionStatus = "Keluar dari room";
     updateRoomView();
     if (oldChannel) await supabase.removeChannel(oldChannel);
@@ -334,5 +381,7 @@ export function mountMultiplayer() {
     if (input) input.value = "";
   });
 
+  document.querySelectorAll<HTMLButtonElement>("[data-atc-request]").forEach(button => button.addEventListener("click", () => broadcastAtc("request", button.dataset.atcRequest || "")));
+  document.querySelectorAll<HTMLButtonElement>("[data-atc-instruction]").forEach(button => button.addEventListener("click", () => broadcastAtc("instruction", button.dataset.atcInstruction || "")));
   updateRoomView();
 }
