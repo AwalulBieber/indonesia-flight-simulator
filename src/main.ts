@@ -443,9 +443,42 @@ function setSection(section: Section, startFlight = false) {
   document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
     const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
     if (startButton?.disabled) return;
-    setSection("prototype", true);
+    playFlightCinematic(() => setSection("prototype", true));
   });
 }
+
+function playFlightCinematic(onComplete: () => void) {
+  document.querySelector("#flight-cinematic")?.remove();
+  const overlay = document.createElement("section");
+  overlay.id = "flight-cinematic";
+  overlay.className = "flight-cinematic";
+  overlay.setAttribute("aria-label", "Airport cinematic");
+  overlay.innerHTML = "<div class='cinema-frame'><div class='cinema-sky'></div><div class='cinema-terminal'><div class='terminal-glass'></div><div class='terminal-roof'></div><div class='terminal-lights'></div></div><div class='cinema-apron'></div><div class='cinema-plane'><span class='cinema-wing'></span><span class='cinema-fuselage'></span><span class='cinema-tail'></span></div><div class='cinema-people people-a'><i></i><i></i><i></i><i></i></div><div class='cinema-people people-b'><i></i><i></i><i></i></div><div class='cinema-service-vehicle'><span></span></div><div class='cinema-copy'><small>INDONESIA FLIGHT SIMULATOR · FLIGHT PREPARATION</small><strong id='cinema-caption'>AIRPORT IN MOTION</strong><span id='cinema-subcaption'>Aktivitas terminal dan area apron</span></div><div class='cinema-progress'><i></i></div><button class='cinema-skip' type='button'>SKIP CINEMATIC ↗</button><div class='cinema-timecode'>FLIGHT SEQUENCE · 01</div></div>";
+  document.body.appendChild(overlay);
+  const captions = [["AIRPORT IN MOTION","Aktivitas terminal dan area apron"],["GROUND OPERATIONS","Kru dan kendaraan layanan bersiap"],["AIRCRAFT READY","Pesawat virtual memasuki sequence"],["ENTERING FLIGHT DECK","Beralih ke tampilan cockpit"]];
+  let finished = false;
+  let step = 0;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    window.clearInterval(interval);
+    window.clearTimeout(timeout);
+    overlay.classList.add("cinema-exit");
+    window.setTimeout(() => { overlay.remove(); onComplete(); }, 650);
+  };
+  const interval = window.setInterval(() => {
+    step++;
+    if (step >= captions.length) { finish(); return; }
+    const caption = overlay.querySelector<HTMLElement>("#cinema-caption");
+    const subcaption = overlay.querySelector<HTMLElement>("#cinema-subcaption");
+    if (caption) caption.textContent = captions[step][0];
+    if (subcaption) subcaption.textContent = captions[step][1];
+    overlay.querySelector(".cinema-frame")?.setAttribute("data-scene", String(step + 1));
+  }, 2400);
+  const timeout = window.setTimeout(finish, 10500);
+  overlay.querySelector<HTMLButtonElement>(".cinema-skip")?.addEventListener("click", finish);
+}
+
 setSection("overview");
 const startScreen = document.querySelector<HTMLElement>("#start-screen");
 const appShell = document.querySelector<HTMLElement>("#app-shell");
