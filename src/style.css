@@ -218,3 +218,40 @@
   }
   .start-copy{width:100%}
 }
+
+/* In-game airport cinematic: contained in the simulator, never a browser popup */
+.flight-cinematic{position:fixed;inset:0;z-index:9999;background:#050a10;color:#f3f6f8;overflow:hidden;opacity:1;transition:opacity .65s ease}
+.flight-cinematic.cinema-exit{opacity:0}
+.cinema-frame{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#152a3b 0%,#516879 48%,#1b2933 49%,#101820 100%);isolation:isolate}
+.cinema-sky{position:absolute;inset:0;background:linear-gradient(180deg,#0c1c2c66,#a9c2cf18 65%);z-index:-1}
+.cinema-terminal{position:absolute;left:0;right:0;bottom:27%;height:35%;background:linear-gradient(180deg,#293b49,#101c26);clip-path:polygon(0 19%,100% 0,100% 100%,0 100%);box-shadow:0 0 55px #0008}
+.terminal-roof{position:absolute;top:0;left:-2%;right:-2%;height:14%;background:#8196a2;transform:skewY(-2deg);box-shadow:0 7px 18px #0008}
+.terminal-glass{position:absolute;left:4%;right:4%;top:22%;height:60%;background:repeating-linear-gradient(90deg,#7b9eae30 0 2px,transparent 2px 7.5%),linear-gradient(180deg,#b5d2df36,#101f2b);border-top:2px solid #9ab4c1aa;border-bottom:5px solid #0b141d}
+.terminal-lights{position:absolute;left:7%;right:7%;top:34%;height:3px;background:repeating-linear-gradient(90deg,#ffd99b 0 18px,transparent 18px 48px);box-shadow:0 0 14px #ffce7a}
+.cinema-apron{position:absolute;left:0;right:0;bottom:0;height:31%;background:linear-gradient(180deg,#3a454b,#11191f 75%);transform:perspective(450px) rotateX(9deg);transform-origin:top}
+.cinema-plane{position:absolute;z-index:3;left:52%;bottom:22%;width:min(48vw,650px);height:90px;transform:translateX(-50%);animation:cinema-plane-arrive 9.5s ease-in-out both}
+.cinema-fuselage{position:absolute;left:5%;right:5%;top:37%;height:20%;border-radius:50% 48% 44% 44%;background:linear-gradient(180deg,#f1f4f5,#9caeb8 65%,#566a78);box-shadow:0 9px 20px #0009}
+.cinema-wing{position:absolute;left:32%;top:14%;width:35%;height:68%;background:linear-gradient(180deg,#cbd7dc,#718795);clip-path:polygon(0 28%,100% 0,78% 100%,20% 72%);z-index:2}
+.cinema-tail{position:absolute;left:7%;top:8%;width:12%;height:43%;background:linear-gradient(90deg,#d5e0e4,#637887);clip-path:polygon(30% 100%,0 0,100% 15%,100% 100%);z-index:3}
+.cinema-people{position:absolute;z-index:4;bottom:19%;display:flex;align-items:flex-end;gap:18px}
+.people-a{left:14%;animation:cinema-walk 7s linear infinite}.people-b{right:17%;bottom:18%;animation:cinema-walk 8s linear infinite reverse}
+.cinema-people i{display:block;position:relative;width:7px;height:25px;border-radius:5px 5px 2px 2px;background:#17222b;box-shadow:0 0 1px #d9e3e8}
+.cinema-people i:before{content:"";position:absolute;width:8px;height:8px;left:-.5px;top:-9px;border-radius:50%;background:#c4b7a8}
+.cinema-service-vehicle{position:absolute;z-index:5;bottom:14%;left:-18%;width:80px;height:24px;border-radius:5px 8px 3px 3px;background:#d6a24f;box-shadow:0 4px 8px #0009;animation:cinema-vehicle 9s linear infinite}
+.cinema-service-vehicle:before{content:"";position:absolute;left:8px;top:-11px;width:35px;height:13px;background:#b8cbd2;clip-path:polygon(10% 0,80% 0,100% 100%,0 100%)}
+.cinema-service-vehicle span:before,.cinema-service-vehicle span:after{content:"";position:absolute;bottom:-5px;width:10px;height:10px;border-radius:50%;background:#080d12;border:2px solid #75818a}
+.cinema-service-vehicle span:before{left:10px}.cinema-service-vehicle span:after{right:10px}
+.cinema-copy{position:absolute;left:clamp(22px,6vw,90px);bottom:clamp(65px,11vh,120px);z-index:8;display:grid;gap:12px;text-shadow:0 2px 14px #000}
+.cinema-copy small,.cinema-timecode{font-size:9px;letter-spacing:2px;color:#d1dce2}
+.cinema-copy strong{font-size:clamp(28px,5vw,64px);letter-spacing:-1.5px;line-height:1}
+.cinema-copy>span{font-size:13px;color:#d3dde3}
+.cinema-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff24;z-index:9}
+.cinema-progress i{display:block;width:0;height:100%;background:#e3a34d;animation:cinema-progress 10.5s linear forwards}
+.cinema-skip{position:absolute;right:clamp(20px,5vw,70px);bottom:clamp(65px,11vh,120px);z-index:10;padding:12px 16px;border:1px solid #dce8ee66;background:#0b1722a8;color:#f4f7f9;font-size:9px;letter-spacing:1px;cursor:pointer}
+.cinema-timecode{position:absolute;right:25px;top:24px;z-index:8}
+.cinema-frame[data-scene="2"] .cinema-terminal{transform:translateX(-2%);transition:transform 2s}
+.cinema-frame[data-scene="3"] .cinema-plane{transform:translateX(-50%) scale(1.08);transition:transform 2s}
+.cinema-frame[data-scene="4"]{filter:brightness(.55);transition:filter 1.5s}
+@keyframes cinema-progress{to{width:100%}}@keyframes cinema-vehicle{to{left:112%}}@keyframes cinema-walk{0%{transform:translateX(-12px)}50%{transform:translateX(28px)}100%{transform:translateX(-12px)}}@keyframes cinema-plane-arrive{0%{transform:translate(-50%,15%) scale(.86);opacity:.2}35%{opacity:1}100%{transform:translate(-50%,0) scale(1)}}
+@media(max-width:700px){.cinema-terminal{height:29%;bottom:30%}.cinema-plane{width:82vw;bottom:24%}.cinema-copy{bottom:90px}.cinema-copy strong{font-size:32px}.cinema-skip{right:18px;bottom:24px}.cinema-copy small{font-size:7px;letter-spacing:1px}.cinema-timecode{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.cinema-progress i,.cinema-vehicle,.cinema-people,.cinema-plane{animation-duration:.01ms!important;animation-iteration-count:1!important}}
