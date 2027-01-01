@@ -683,7 +683,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     cockpitModelContainer = container;
     for (const hotspot of A320_HOTSPOTS) {
       const hit = MeshBuilder.CreateSphere("a320-hit-" + hotspot.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), {
-        diameter: hotspot.radius * 2.4,
+        diameter: hotspot.radius * 2,
         segments: 8
       }, scene);
       hit.position.set(...hotspot.point);
