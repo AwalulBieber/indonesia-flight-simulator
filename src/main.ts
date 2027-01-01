@@ -222,8 +222,8 @@ function setSection(section: Section, startFlight = false) {
   if (section === "prototype") {
     import("./prototype").then(module => {
       if (document.querySelector("#sim-canvas")) {
-        stopPrototype = module.mountPrototype();
-        if (startFlight) window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]')?.click(), 80);
+        stopPrototype = module.mountPrototype(startFlight);
+        if (startFlight) window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]')?.click(), 8200);
       }
     });
   }
@@ -443,7 +443,7 @@ function setSection(section: Section, startFlight = false) {
   document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
     const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
     if (startButton?.disabled) return;
-    playFlightCinematic(() => setSection("prototype", true));
+    setSection("prototype", true);
   });
 }
 
