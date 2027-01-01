@@ -1,7 +1,6 @@
 import "./style.css";
 
 type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer";
-
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
@@ -11,120 +10,102 @@ const sections: { id: Section; label: string; icon: string }[] = [
 ];
 
 const app = document.querySelector<HTMLDivElement>("#app");
-
 if (!app) throw new Error("App root #app was not found.");
 
 app.innerHTML = `
-  <div class="orientation-notice" role="status">
-    <div class="rotate-icon">▱</div>
-    <strong>Putar perangkatmu</strong>
-    <span>Simulator dirancang untuk dimainkan dalam posisi landscape.</span>
-  </div>
+  <div class="orientation-notice" role="status"><div class="rotate-icon">▱</div><strong>Putar perangkatmu</strong><span>Indonesia Flight Simulator dirancang untuk dimainkan dalam posisi landscape.</span></div>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#" aria-label="Indonesia Flight Simulator home">
-        <span class="brand-mark">IF</span>
-        <span class="brand-copy"><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span>
-      </a>
+      <a class="brand" href="#" data-section="overview" aria-label="Indonesia Flight Simulator home"><span class="brand-mark">IF</span><span class="brand-copy"><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></a>
       <div class="nav-label">FLIGHT DECK</div>
       <nav class="side-nav" aria-label="Main navigation">
-        ${sections.map((item) => `
-          <button class="nav-item ${item.id === "overview" ? "active" : ""}" data-section="${item.id}">
-            <span class="nav-icon">${item.icon}</span><span>${item.label}</span>
-          </button>
-        `).join("")}
+        ${sections.map(item => `<button class="nav-item ${item.id === "overview" ? "active" : ""}" data-section="${item.id}"><span class="nav-icon">${item.icon}</span><span>${item.label}</span></button>`).join("")}
       </nav>
-      <div class="sidebar-bottom">
-        <div class="connection"><span class="status-dot"></span><span>Foundation preview</span></div>
-        <span class="build-tag">BUILD 0.1.0 · EARLY FOUNDATION</span>
-      </div>
+      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.1.0 · FOUNDATION</span></div>
     </aside>
-
     <main class="main-content">
-      <header class="topbar">
-        <div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div>
-        <div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" aria-label="Pilot profile">P</button></div>
-      </header>
-
-      <section class="welcome">
-        <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT JOURNEY STARTS HERE</div>
-          <h1>Welcome to the<br /><span>flight deck.</span></h1>
-          <p>Jelajahi fondasi dunia penerbangan virtual Indonesia.</p>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="radar-ring ring-one"></div><div class="radar-ring ring-two"></div>
-          <div class="radar-cross"></div><div class="plane-symbol">✈</div>
-          <span class="coordinate coord-top">06°07' S</span><span class="coordinate coord-bottom">106°39' E</span>
-        </div>
-      </section>
-
-      <section class="section-heading">
-        <div><div class="eyebrow">GET READY</div><h2>Flight operations</h2></div>
-        <span class="section-note">FOUNDATION MODULES</span>
-      </section>
-
-      <section class="operation-grid">
-        <button class="operation-card featured" data-section="flight">
-          <span class="card-icon">↗</span><span class="card-kicker">PLAN YOUR ROUTE</span>
-          <strong>Flight planner</strong><span class="card-description">Rencanakan perjalanan penerbangan berikutnya.</span><span class="card-arrow">↗</span>
-        </button>
-        <button class="operation-card" data-section="hangar">
-          <span class="card-icon">✈</span><span class="card-kicker">AIRCRAFT COLLECTION</span>
-          <strong>Aircraft hangar</strong><span class="card-description">Lihat armada dan detail pesawat.</span><span class="card-arrow">↗</span>
-        </button>
-        <button class="operation-card" data-section="academy">
-          <span class="card-icon">◎</span><span class="card-kicker">LEARN THE BASICS</span>
-          <strong>Aviation academy</strong><span class="card-description">Mulai dari pengenalan dunia simulator.</span><span class="card-arrow">↗</span>
-        </button>
-        <button class="operation-card" data-section="multiplayer">
-          <span class="card-icon">⌘</span><span class="card-kicker">SHARED WORLD</span>
-          <strong>Online world</strong><span class="card-description">Fondasi pengalaman multiplayer bersama.</span><span class="card-arrow">↗</span>
-        </button>
-      </section>
-
-      <section class="bottom-grid">
-        <article class="panel project-panel">
-          <div class="panel-heading"><div><div class="eyebrow">DEVELOPMENT STATUS</div><h2>Project foundation</h2></div><span class="status-label">IN PROGRESS</span></div>
-          <div class="progress-track"><span></span></div>
-          <div class="progress-meta"><span>Stage 1 · Foundation</span><strong>01 / 06</strong></div>
-          <p>Dashboard awal sudah disiapkan. Sistem 3D, penerbangan, dan layanan online akan dibangun bertahap.</p>
-        </article>
-        <article class="panel region-panel">
-          <div class="eyebrow">SIMULATION REGION</div><h2>Indonesia</h2>
-          <div class="region-visual"><div class="map-grid"></div><div class="island-shape island-a"></div><div class="island-shape island-b"></div><div class="island-shape island-c"></div><span class="map-pin pin-a"></span><span class="map-pin pin-b"></span><span class="map-pin pin-c"></span><span class="map-caption">INDONESIAN ARCHIPELAGO</span></div>
-          <span class="region-foot">ONE WORLD · ONE COMMUNITY</span>
-        </article>
-      </section>
-      <footer><span>INDONESIA FLIGHT SIMULATOR</span><span>NOT FOR REAL-WORLD NAVIGATION</span></footer>
+      <header class="topbar"><div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" aria-label="Pilot profile">P</button></div></header>
+      <div id="page-content"></div>
+      <footer><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></footer>
     </main>
   </div>
 `;
 
-const pageCopy: Record<Section, { title: string; heading: string; description: string }> = {
-  overview: { title: "OVERVIEW", heading: "Welcome to the\nflight deck.", description: "Jelajahi fondasi dunia penerbangan virtual Indonesia." },
-  flight: { title: "FLIGHT PLANNER", heading: "Plan your\nnext journey.", description: "Perencanaan rute akan hadir pada tahap pengembangan berikutnya." },
-  hangar: { title: "AIRCRAFT HANGAR", heading: "Your fleet,\nyour journey.", description: "Hangar pesawat akan dibangun setelah fondasi aplikasi." },
-  academy: { title: "AVIATION ACADEMY", heading: "Learn. Practice.\nTake flight.", description: "Pusat pembelajaran dan latihan simulator." },
-  multiplayer: { title: "MULTIPLAYER", heading: "One world.\nShared skies.", description: "Fondasi dunia online dan interaksi pemain." },
-};
+const page = document.querySelector<HTMLDivElement>("#page-content");
+if (!page) throw new Error("Page content root was not found.");
 
-function setSection(section: Section) {
-  const copy = pageCopy[section];
-  const current = document.querySelector<HTMLElement>("#current-section");
-  const heading = document.querySelector<HTMLElement>(".welcome h1");
-  const description = document.querySelector<HTMLElement>(".welcome p");
-  if (current) current.textContent = copy.title;
-  if (heading) heading.innerHTML = copy.heading.split("\n").map((line) => `<span class="heading-line">${line}</span>`).join("<br>");
-  if (description) description.textContent = copy.description;
-  document.querySelectorAll<HTMLElement>("[data-section]").forEach((element) => {
-    element.classList.toggle("active", element.dataset.section === section);
-  });
+function overview() {
+  return `
+    <section class="welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT JOURNEY STARTS HERE</div><h1>Welcome to the<br><span>flight deck.</span></h1><p>Bangun pengalaman penerbangan virtual Indonesia.</p><div class="welcome-actions"><button class="primary-button" data-section="flight">Plan a flight <span>↗</span></button><span class="micro-note">FOUNDATION BUILD · 0.1.0</span></div></div><div class="hero-art" aria-hidden="true"><div class="radar-ring ring-one"></div><div class="radar-ring ring-two"></div><div class="radar-cross"></div><div class="plane-symbol">✈</div><span class="coordinate coord-top">06°07' S</span><span class="coordinate coord-bottom">106°39' E</span></div></section>
+    <section class="stats-grid"><article class="stat-card"><span class="stat-label">SIMULATION REGION</span><strong>Indonesia</strong><small>One connected world · planned</small></article><article class="stat-card"><span class="stat-label">AIRCRAFT FLEET</span><strong>0 <em>available</em></strong><small>Aircraft module in development</small></article><article class="stat-card"><span class="stat-label">ONLINE WORLD</span><strong><i class="status-dot amber"></i> Offline</strong><small>Multiplayer backend not connected</small></article><article class="stat-card"><span class="stat-label">PROJECT STAGE</span><strong>01 <em>/ 06</em></strong><small>Foundation</small></article></section>
+    <section class="section-heading"><div><div class="eyebrow">GET READY</div><h2>Flight operations</h2></div><span class="section-note">FOUNDATION MODULES</span></section>
+    <section class="operation-grid">
+      <button class="operation-card featured" data-section="flight"><span class="card-icon">↗</span><span class="card-kicker">PLAN YOUR ROUTE</span><strong>Flight planner</strong><span class="card-description">Buat draft perjalanan antarbandara Indonesia.</span><span class="card-arrow">↗</span></button>
+      <button class="operation-card" data-section="hangar"><span class="card-icon">✈</span><span class="card-kicker">AIRCRAFT COLLECTION</span><strong>Aircraft hangar</strong><span class="card-description">Lihat katalog pesawat yang direncanakan.</span><span class="card-arrow">↗</span></button>
+      <button class="operation-card" data-section="academy"><span class="card-icon">◎</span><span class="card-kicker">LEARN THE BASICS</span><strong>Aviation academy</strong><span class="card-description">Jelajahi modul pengenalan simulator.</span><span class="card-arrow">↗</span></button>
+      <button class="operation-card" data-section="multiplayer"><span class="card-icon">⌘</span><span class="card-kicker">SHARED WORLD</span><strong>Online world</strong><span class="card-description">Lihat status fondasi multiplayer.</span><span class="card-arrow">↗</span></button>
+    </section>
+    <section class="bottom-grid"><article class="panel project-panel"><div class="panel-heading"><div><div class="eyebrow">DEVELOPMENT STATUS</div><h2>Project foundation</h2></div><span class="status-label">IN PROGRESS</span></div><div class="progress-track"><span></span></div><div class="progress-meta"><span>Stage 1 · Foundation</span><strong>01 / 06</strong></div><p>Dashboard, navigasi, dan kerangka aplikasi sedang dibangun. Sistem 3D dan simulasi akan menyusul setelah fondasi stabil.</p></article><article class="panel region-panel"><div class="eyebrow">SIMULATION REGION</div><h2>Indonesia</h2><div class="region-visual"><div class="map-grid"></div><div class="island-shape island-a"></div><div class="island-shape island-b"></div><div class="island-shape island-c"></div><span class="map-pin pin-a"></span><span class="map-pin pin-b"></span><span class="map-pin pin-c"></span><span class="map-caption">INDONESIAN ARCHIPELAGO · CONCEPT</span></div><span class="region-foot">ONE WORLD · ONE COMMUNITY</span></article></section>`;
 }
 
-document.querySelectorAll<HTMLElement>("[data-section]").forEach((element) => {
-  element.addEventListener("click", () => {
-    const section = element.dataset.section as Section | undefined;
-    if (section) setSection(section);
+function flightPlanner() {
+  return `<section class="page-intro"><div class="eyebrow">ROUTE WORKSPACE</div><h1>Flight <span>planner.</span></h1><p>Buat draft rute untuk simulasi. Belum ada data navigasi atau prosedur penerbangan live.</p></section>
+    <section class="planner-layout"><article class="panel planner-panel"><div class="panel-heading"><div><div class="eyebrow">NEW FLIGHT</div><h2>Journey details</h2></div><span class="status-label">LOCAL DRAFT</span></div>
+    <form id="flight-form" class="flight-form"><label>Departure airport<select id="departure"><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
+    <label>Arrival airport<select id="arrival"><option value="WARR">Surabaya · Juanda (WARR)</option><option value="WIII">Jakarta · Soekarno-Hatta (WIII)</option><option value="WADD">Bali · Ngurah Rai (WADD)</option><option value="WIMM">Medan · Kualanamu (WIMM)</option><option value="WALL">Makassar · Sultan Hasanuddin (WALL)</option></select></label>
+    <label>Aircraft family<select id="aircraft"><option>Airbus A320 family · planned</option><option>Boeing 737 family · planned</option><option>Airbus A330 family · planned</option><option>Boeing 777 family · planned</option></select></label>
+    <button class="primary-button" type="submit">Save local draft <span>↗</span></button></form><p class="form-hint">Draft ini hanya tersimpan di tampilan saat ini; cloud save belum tersedia.</p></article>
+    <aside class="panel route-preview"><div class="eyebrow">ROUTE PREVIEW</div><div class="route-line"><span class="route-node"></span><div><small>FROM</small><strong id="from-code">WIII</strong><span id="from-name">Jakarta · Soekarno-Hatta</span></div></div><div class="route-connector"></div><div class="route-line"><span class="route-node destination"></span><div><small>TO</small><strong id="to-code">WARR</strong><span id="to-name">Surabaya · Juanda</span></div></div><div class="preview-note" id="draft-status">Select airports, then save a local draft.</div></aside></section>`;
+}
+
+function hangar() {
+  const aircraft = [{name:"Airbus A320 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",code:"A320",status:"PLANNED"},{name:"Boeing 737 family",type:"NARROW-BODY · SHORT / MEDIUM RANGE",code:"B737",status:"PLANNED"},{name:"Airbus A330 family",type:"WIDE-BODY · LONG RANGE",code:"A330",status:"PLANNED"},{name:"Boeing 777 family",type:"WIDE-BODY · LONG RANGE",code:"B777",status:"PLANNED"}];
+  return `<section class="page-intro"><div class="eyebrow">AIRCRAFT COLLECTION</div><h1>Aircraft <span>hangar.</span></h1><p>Katalog awal keluarga pesawat yang direncanakan untuk simulator.</p></section><section class="hangar-grid">${aircraft.map(a=>`<article class="aircraft-card"><div class="aircraft-visual"><span class="aircraft-code">${a.code}</span><span class="aircraft-silhouette">✈</span><span class="aircraft-status">${a.status}</span></div><div class="aircraft-info"><div class="card-kicker">${a.type}</div><h2>${a.name}</h2><p>Model 3D, cockpit, dan flight systems belum tersedia.</p></div></article>`).join("")}</section>`;
+}
+
+function academy() {
+  const modules = [{n:"01",title:"Simulator orientation",desc:"Kenali antarmuka, kamera, dan kontrol dasar."},{n:"02",title:"Cockpit familiarization",desc:"Pengenalan area cockpit dan instrumen simulasi."},{n:"03",title:"Flight controls",desc:"Pelajari input kontrol dalam lingkungan latihan virtual."},{n:"04",title:"Navigation concepts",desc:"Pengenalan konsep rute dan tampilan navigasi."}];
+  return `<section class="page-intro"><div class="eyebrow">LEARN THE SIMULATOR</div><h1>Aviation <span>academy.</span></h1><p>Jalur belajar bertahap yang akan dibangun sebagai bagian dari simulator game.</p></section><section class="academy-list">${modules.map(m=>`<article class="academy-card"><span class="module-number">${m.n}</span><div><span class="card-kicker">TRAINING MODULE · PLANNED</span><h2>${m.title}</h2><p>${m.desc}</p></div><span class="module-lock">COMING LATER</span></article>`).join("")}</section>`;
+}
+
+function multiplayer() {
+  return `<section class="page-intro"><div class="eyebrow">SHARED AIRSPACE</div><h1>Online <span>world.</span></h1><p>Fondasi multiplayer direncanakan menggunakan satu ekosistem dunia dengan sinkronisasi server.</p></section><section class="multiplayer-grid"><article class="panel online-status"><div class="eyebrow">CONNECTION STATUS</div><div class="large-status"><i class="status-dot amber"></i> Not connected</div><p>Belum ada server multiplayer yang dikonfigurasi. Status ini bukan gangguan koneksi perangkat.</p></article><article class="panel online-status"><div class="eyebrow">PLANNED SERVICES</div><ul class="service-list"><li><span>World synchronization</span><b>PLANNED</b></li><li><span>Human ATC</span><b>PLANNED</b></li><li><span>AI traffic</span><b>PLANNED</b></li><li><span>Voice communication</span><b>PLANNED</b></li></ul></article></section>`;
+}
+
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer};
+function setSection(section: Section) {
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : "MULTIPLAYER";
+  const current = document.querySelector<HTMLElement>("#current-section");
+  if (current) current.textContent = title;
+  page.innerHTML = renderers[section]();
+  document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.section === section));
+  document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
+    if (!el.classList.contains("nav-item")) el.addEventListener("click", () => setSection(el.dataset.section as Section));
   });
-});
+  if (section === "flight") {
+    const departure = document.querySelector<HTMLSelectElement>("#departure");
+    const arrival = document.querySelector<HTMLSelectElement>("#arrival");
+    const updateRoute = () => {
+      if (!departure || !arrival) return;
+      const from = departure.options[departure.selectedIndex];
+      const to = arrival.options[arrival.selectedIndex];
+      document.querySelector("#from-code")!.textContent = departure.value;
+      document.querySelector("#from-name")!.textContent = from.text.split(" · ")[0] + " · " + from.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
+      document.querySelector("#to-code")!.textContent = arrival.value;
+      document.querySelector("#to-name")!.textContent = to.text.split(" · ")[0] + " · " + to.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
+    };
+    departure?.addEventListener("change", updateRoute);
+    arrival?.addEventListener("change", updateRoute);
+    document.querySelector("#flight-form")?.addEventListener("submit", event => {
+      event.preventDefault();
+      const status = document.querySelector<HTMLElement>("#draft-status");
+      if (departure?.value === arrival?.value) {
+        if (status) status.textContent = "Departure dan arrival harus berbeda.";
+        return;
+      }
+      if (status) status.textContent = "Local draft prepared: " + departure?.value + " → " + arrival?.value + ". Belum dikirim ke server.";
+    });
+  }
+}
+setSection("overview");
+document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.addEventListener("click", () => setSection(el.dataset.section as Section)));
