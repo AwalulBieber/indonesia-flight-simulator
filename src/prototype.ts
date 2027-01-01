@@ -462,6 +462,8 @@ export function mountPrototype(): () => void {
     }
   }
   // Terminal NPCs: original open-world-inspired characters with carry-on luggage.
+  let jetBridgeStartedAt = -1;
+  let jetBridgeComplete = false;
   const terminalRoots: TransformNode[] = [];
   const terminalTargets: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; gateX: number; gateZ: number; delay: number }> = [];
   let terminalWalkStartedAt = -1;
@@ -661,6 +663,28 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset apron";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Apron activity reset · simulation only";
+      } else if (action === "jetbridge") {
+        document.querySelector<HTMLButtonElement>('[data-camera="cabin"]')?.click();
+        jetBridgeStartedAt = performance.now();
+        jetBridgeComplete = false;
+        terminalRoots.forEach(root => root.setEnabled(true));
+        button.textContent = "Jet bridge: Boarding";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passengers walking through jet bridge into cabin · simulation only";
+      } else if (action === "reset-jetbridge") {
+        jetBridgeStartedAt = -1;
+        jetBridgeComplete = false;
+        terminalTargets.forEach(passenger => {
+          passenger.root.position.set(passenger.gateX, 0.2, passenger.gateZ);
+          passenger.root.rotation.y = 0;
+          passenger.root.setEnabled(false);
+        });
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="jetbridge"]');
+        if (startButton) { startButton.textContent = "Start jet bridge boarding"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset jet bridge";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Jet bridge boarding reset · simulation only";
       } else if (action === "baggage") {
         baggageStartedAt = performance.now();
         baggageComplete = false;
@@ -697,7 +721,7 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
-      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));
+      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" || (button.dataset.camera === "cabin" && jetBridgeStartedAt >= 0)));
       staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
@@ -792,6 +816,30 @@ export function mountPrototype(): () => void {
       const checkedIn = elapsed >= 5600;
       if (flowStatus) flowStatus.textContent = checkedIn ? "Check-in complete · boarding passes issued · walking to jet bridge" : "Passengers approaching check-in counters";
       if (finished) { terminalWalkComplete = true; const walkButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="terminal-walk"]'); if (walkButton) walkButton.textContent = "Terminal: At jet bridge"; if (flowStatus) flowStatus.textContent = "Check-in complete · boarding passes issued · passengers at jet bridge"; }
+    }
+    if (jetBridgeStartedAt >= 0 && !jetBridgeComplete) {
+      const bridgeElapsed = performance.now() - jetBridgeStartedAt;
+      let allInside = true;
+      terminalTargets.forEach((passenger, index) => {
+        const progress = Math.max(0, Math.min(1, (bridgeElapsed - passenger.delay * 0.35) / 5200));
+        if (progress < 1) allInside = false;
+        const eased = progress * progress * (3 - 2 * progress);
+        const startX = passenger.gateX;
+        const startZ = passenger.gateZ;
+        const cabinX = 3.0 + (index % 2) * 0.72;
+        const cabinZ = 5.0 + Math.floor(index / 2) * 1.05;
+        passenger.root.position.x = startX + (cabinX - startX) * eased;
+        passenger.root.position.z = startZ + (cabinZ - startZ) * eased;
+        passenger.root.position.y = 0.2 + 1.9 * eased + (progress > 0 && progress < 1 ? Math.sin(progress * Math.PI) * 0.06 : 0);
+        passenger.root.rotation.y = Math.atan2(cabinX - startX, cabinZ - startZ);
+      });
+      if (allInside) {
+        jetBridgeComplete = true;
+        const bridgeButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="jetbridge"]');
+        if (bridgeButton) bridgeButton.textContent = "Jet bridge: Complete";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Passengers reached cabin seating area · simulation only";
+      }
     }
     if (boardingStartedAt < 0 || boardingComplete) return;
     const elapsed = performance.now() - boardingStartedAt;
