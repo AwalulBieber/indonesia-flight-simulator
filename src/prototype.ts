@@ -405,10 +405,10 @@ export function mountPrototype(): () => void {
   const lavatoryDoor = MeshBuilder.CreateBox("lavatory-door", { width: 0.72, height: 1.42, depth: 0.06 }, scene);
   lavatoryDoor.position.set(3.95, 2.82, 13.0);
   lavatoryDoor.material = cabinTrimMat;
-  const cabinDoor = MeshBuilder.CreateBox("aft-cabin-door", { width: 1.0, height: 1.72, depth: 0.12 }, scene);
+  const aftCabinDoor = MeshBuilder.CreateBox("aft-cabin-door", { width: 1.0, height: 1.72, depth: 0.12 }, scene);
   cabinDoor.position.set(2.75, 2.9, 13.5);
   cabinDoor.material = cabinTrimMat;
-  const serviceArea = [ ...galleyPanels, lavatory, lavatoryDoor, cabinDoor ];
+  const serviceArea = [ ...galleyPanels, lavatory, lavatoryDoor, aftCabinDoor ];
 
   // Ceiling light strips use emissive material rather than many dynamic lights.
   const cabinLightMat = new StandardMaterial("cabin-light-emission", scene);
