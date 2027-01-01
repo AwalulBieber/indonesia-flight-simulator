@@ -506,6 +506,7 @@ export function mountPrototype(): () => void {
   const staffUniform = material("airport-staff-uniform", new Color3(0.08, 0.28, 0.38));
   const staffVest = material("ground-crew-hi-vis", new Color3(0.92, 0.58, 0.08));
   const staffRoots: TransformNode[] = [];
+  const marshallerArms: Array<{ arm: ReturnType<typeof MeshBuilder.CreateCylinder>; side: number }> = [];
   const staffRoutes: Array<{ root: TransformNode; fromX: number; fromZ: number; toX: number; toZ: number; delay: number }> = [];
   for (let i = 0; i < 4; i++) {
     const root = new TransformNode("airport-staff-root", scene);
@@ -521,6 +522,7 @@ export function mountPrototype(): () => void {
     for (const side of [-1, 1]) {
       const arm = MeshBuilder.CreateCylinder("airport-staff-arm", { height: 0.56, diameter: 0.13, tessellation: 8 }, scene);
       arm.parent = root; arm.position.set(side * 0.27, 0.88, 0); arm.rotation.z = side * -0.12; arm.material = torso.material;
+      if (i === 0) marshallerArms.push({ arm, side });
       const leg = MeshBuilder.CreateCylinder("airport-staff-leg", { height: 0.5, diameter: 0.17, tessellation: 8 }, scene);
       leg.parent = root; leg.position.set(side * 0.12, 0.3, 0); leg.material = passengerPants;
     }
@@ -538,6 +540,14 @@ export function mountPrototype(): () => void {
     body.parent = root; body.position.y = 0.58; body.material = i === 0 ? vehicleOrange : vehicleWhite;
     const cab = MeshBuilder.CreateBox("animated-service-vehicle-cab", { width: 1.25, height: 0.48, depth: 0.9 }, scene);
     cab.parent = root; cab.position.set(0, 1.18, -0.55); cab.material = glassMat;
+    if (i === 1) {
+      const liftPost = MeshBuilder.CreateBox("catering-lift-post", { width: 0.16, height: 1.45, depth: 0.16 }, scene);
+      liftPost.parent = root; liftPost.position.set(0.48, 1.0, 0.55); liftPost.material = metalMat;
+      const liftPlatform = MeshBuilder.CreateBox("catering-lift-platform", { width: 1.65, height: 0.12, depth: 1.25 }, scene);
+      liftPlatform.parent = root; liftPlatform.position.set(0.48, 1.85, 0.55); liftPlatform.material = vehicleWhite;
+      const platformRail = MeshBuilder.CreateBox("catering-lift-rail", { width: 1.55, height: 0.48, depth: 0.08 }, scene);
+      platformRail.parent = root; platformRail.position.set(0.48, 2.13, 1.12); platformRail.material = metalMat;
+    }
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const wheel = MeshBuilder.CreateCylinder("animated-service-wheel", { height: 0.14, diameter: 0.38, tessellation: 8 }, scene);
       wheel.parent = root; wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 0.72, 0.32, end * 0.78); wheel.material = darkMat;
@@ -608,6 +618,18 @@ export function mountPrototype(): () => void {
         button.classList.add("selected");
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Airport staff and ground service vehicles active · simulation only";
+      } else if (action === "reset-apron") {
+        apronActivityStartedAt = -1;
+        apronActivityComplete = false;
+        staffRoots.forEach(root => root.setEnabled(false));
+        serviceTrafficRoots.forEach(root => root.setEnabled(false));
+        staffRoutes.forEach(staff => { staff.root.position.set(staff.fromX, 0.18, staff.fromZ); });
+        serviceTrafficRoutes.forEach(vehicle => { vehicle.root.position.set(vehicle.startX, 0, vehicle.startZ); });
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="apron-activity"]');
+        if (startButton) { startButton.textContent = "Start apron activity"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset apron";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Apron activity reset · simulation only";
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
@@ -647,6 +669,9 @@ export function mountPrototype(): () => void {
     if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
       const activityElapsed = performance.now() - apronActivityStartedAt;
       let staffDone = true;
+      for (const marshaller of marshallerArms) {
+        marshaller.arm.rotation.z = marshaller.side * (-0.12 + Math.sin(activityElapsed * 0.006) * 0.52);
+      }
       for (const staff of staffRoutes) {
         const t = Math.max(0, Math.min(1, (activityElapsed - staff.delay) / 3600));
         if (t < 1) staffDone = false;
@@ -670,7 +695,7 @@ export function mountPrototype(): () => void {
         const activityButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="apron-activity"]');
         if (activityButton) activityButton.textContent = "Apron: Completed";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
-        if (flowStatus) flowStatus.textContent = "Ground crew at assigned positions · service vehicles parked · simulation only";
+        if (flowStatus) flowStatus.textContent = "Marshaller signaling · ground crew positioned · catering lift raised · simulation only";
       }
     }
     if (terminalWalkStartedAt >= 0 && !terminalWalkComplete) {
