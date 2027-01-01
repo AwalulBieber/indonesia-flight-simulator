@@ -13,7 +13,59 @@ export function mountPrototype(): () => void {
   camera.upperRadiusLimit = 70;
   camera.wheelDeltaPercentage = 0.012;
   camera.panningSensibility = 0;
-  new HemisphericLight("sky-light", new Vector3(0, 1, 0), scene).intensity = 0.95;
+
+  const skyLight = new HemisphericLight("sky-light", new Vector3(0, 1, 0), scene);
+  skyLight.intensity = 0.95;
+  const clockElement = document.querySelector<HTMLElement>("#world-clock");
+  const weatherElement = document.querySelector<HTMLElement>("#world-weather");
+  const temperatureElement = document.querySelector<HTMLElement>("#world-temperature");
+  const weatherLocation = { name: "Jakarta", latitude: -6.1256, longitude: 106.6559, timezone: "Asia/Jakarta" };
+  let worldWeatherCode = -1;
+  let weatherRefreshTimer = 0;
+  const weatherLabel = (code: number) => {
+    if (code === 0) return "CLEAR";
+    if (code <= 3) return "CLOUDY";
+    if (code <= 48) return "FOG";
+    if (code <= 67) return "RAIN";
+    if (code <= 77) return "SNOW";
+    if (code <= 82) return "SHOWERS";
+    if (code <= 86) return "SNOW";
+    if (code <= 99) return "THUNDERSTORM";
+    return "UNKNOWN";
+  };
+  const updateWorldClock = () => {
+    if (clockElement) clockElement.textContent = "LOCAL TIME · " + new Intl.DateTimeFormat("id-ID", { timeZone: weatherLocation.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()) + " WIB";
+    const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: weatherLocation.timezone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+    const daylight = hour >= 6 && hour < 18;
+    skyLight.intensity = daylight ? (hour >= 7 && hour < 17 ? 0.95 : 0.55) : 0.22;
+    scene.clearColor = (daylight ? new Color3(0.30, 0.52, 0.68) : new Color3(0.012, 0.025, 0.055)).toColor4(1);
+  };
+  const refreshWorldWeather = async () => {
+    if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
+    try {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + weatherLocation.latitude + "&longitude=" + weatherLocation.longitude + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Weather service unavailable");
+      const data = await response.json() as { current?: { temperature_2m?: number; weather_code?: number; relative_humidity_2m?: number } };
+      const current = data.current;
+      if (!current || typeof current.weather_code !== "number") throw new Error("Weather data unavailable");
+      worldWeatherCode = current.weather_code;
+      const label = weatherLabel(worldWeatherCode);
+      if (weatherElement) weatherElement.textContent = "WEATHER · " + label;
+      if (temperatureElement) temperatureElement.textContent = typeof current.temperature_2m === "number" ? Math.round(current.temperature_2m) + "°C" : "--°C";
+      scene.fogMode = Scene.FOGMODE_EXP;
+      scene.fogDensity = label === "FOG" ? 0.035 : label === "RAIN" || label === "SHOWERS" || label === "THUNDERSTORM" ? 0.012 : label === "CLOUDY" ? 0.004 : 0;
+      scene.fogColor = new Color3(0.48, 0.57, 0.63);
+    } catch {
+      if (weatherElement) weatherElement.textContent = "WEATHER · DATA UNAVAILABLE";
+      if (temperatureElement) temperatureElement.textContent = "--°C";
+    }
+  };
+  updateWorldClock();
+  const worldClockTimer = window.setInterval(updateWorldClock, 1000);
+  void refreshWorldWeather();
+  const worldWeatherTimer = window.setInterval(() => { void refreshWorldWeather(); }, 600000);
+
 
   const material = (name: string, color: Color3, roughness = 0.8) => {
     const mat = new StandardMaterial(name, scene);
@@ -1469,6 +1521,8 @@ export function mountPrototype(): () => void {
   window.addEventListener("resize", resize);
   return () => {
     window.removeEventListener("resize", resize);
+    window.clearInterval(worldClockTimer);
+    window.clearInterval(worldWeatherTimer);
     handlers.forEach(remove => remove());
     cabinActionHandlers.forEach(remove => remove());
     analogCleanup.forEach(remove => remove());
