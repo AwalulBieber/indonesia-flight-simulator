@@ -122,7 +122,7 @@ export function mountPrototype(): () => void {
         } else if (tags.highway && points.length >= 2 && roadCount < 65) {
           const path = points.filter((point,index) => index === 0 || Math.hypot(point.x-points[index-1].x,point.z-points[index-1].z) > 0.4).map(point => new Vector3(point.x,0.11,point.z));
           if (path.length >= 2) {
-            const road = MeshBuilder.CreateTube("osm-road-" + roadCount, { path, radius: tags.highway === "motorway" ? 0.42 : 0.22, tessellation: 5, cap: MeshBuilder.CAP_ALL }, scene);
+            const road = MeshBuilder.CreateTube("osm-road-" + roadCount, { path, radius: tags.highway === "motorway" ? 0.42 : 0.22, tessellation: 5 }, scene);
             road.material = roadMat;
             road.parent = worldDataRoot;
             roadCount++;
