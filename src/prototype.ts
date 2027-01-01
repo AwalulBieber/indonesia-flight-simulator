@@ -388,7 +388,7 @@ export function mountPrototype(): () => void {
   const exteriorMeshes = [fuselage, nose, windshield];
   const cockpitTarget = new Vector3(3.4, 2.65, 2.0);
   const fps = document.querySelector<HTMLElement>("#scene-fps");
-  const presets: Record<string, { alpha: number; beta: number; radius: number; cockpit?: boolean; target?: Vector3 }> = {
+  const presets: Record<string, { alpha: number; beta: number; radius: number; cockpit?: boolean; cabin?: boolean; target?: Vector3 }> = {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
