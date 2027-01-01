@@ -142,6 +142,21 @@ export function mountPrototype(): () => void {
   const airportLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   const distantCityLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
   const starMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const sunHaloMat = material("day-sky-sun-halo", new Color3(1, 0.66, 0.32), 0.1);
+  sunHaloMat.emissiveColor = new Color3(1, 0.38, 0.12);
+  sunHaloMat.disableLighting = true;
+  sunHaloMat.alpha = 0.16;
+  const sunHalo = MeshBuilder.CreateSphere("day-sky-sun-halo", { diameter: 8.5, segments: 12 }, scene);
+  sunHalo.position.set(42, 30, 48);
+  sunHalo.material = sunHaloMat;
+  sunHalo.isVisible = false;
+  const sunMat = material("day-sky-sun", new Color3(1, 0.88, 0.58), 0.1);
+  sunMat.emissiveColor = new Color3(1, 0.72, 0.34);
+  sunMat.disableLighting = true;
+  const sun = MeshBuilder.CreateSphere("day-sky-sun", { diameter: 3.6, segments: 12 }, scene);
+  sun.position.copyFrom(sunHalo.position);
+  sun.material = sunMat;
+  sun.isVisible = false;
   const moonMat = material("night-sky-moon", new Color3(0.88, 0.9, 0.82), 0.1);
   moonMat.emissiveColor = new Color3(0.42, 0.44, 0.38);
   moonMat.disableLighting = true;
@@ -1768,6 +1783,10 @@ export function mountPrototype(): () => void {
       star.isVisible = nightLightBlend > 0.28;
       star.visibility = Math.max(0, (nightLightBlend - 0.18) / 0.82);
     }
+    sun.isVisible = daylightBlend > 0.04;
+    sun.visibility = Math.min(1, daylightBlend * 1.15);
+    sunHalo.isVisible = daylightBlend > 0.04;
+    sunHalo.visibility = Math.min(1, daylightBlend * 0.9);
     moon.isVisible = nightLightBlend > 0.22;
     moon.visibility = Math.max(0, Math.min(1, (nightLightBlend - 0.12) / 0.88));
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
