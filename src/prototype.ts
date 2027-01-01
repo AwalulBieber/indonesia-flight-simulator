@@ -1055,6 +1055,11 @@ export function mountPrototype(): () => void {
             profile.xp = Math.max(0, Number(profile.xp) || 0) + 100;
             profile.completedFlights = Math.max(0, Number(profile.completedFlights) || 0) + 1;
             profile.totalSeconds = Math.max(0, Number(profile.totalSeconds) || 0) + Math.round(flightElapsedSeconds);
+            const activeAircraft = String(profile.activeAircraft || "A320");
+            const aircraftCondition = profile.aircraftCondition && typeof profile.aircraftCondition === "object" ? profile.aircraftCondition : {};
+            const currentCondition = Math.max(0, Math.min(100, Number(aircraftCondition[activeAircraft] ?? 100)));
+            aircraftCondition[activeAircraft] = Math.max(0, currentCondition - 3);
+            profile.aircraftCondition = aircraftCondition;
             const contractRates: Record<string, number> = { "Starter Contract": 250, "Regional Contract": 450, "Express Contract": 700 };
             const contract = String(profile.contract || "Starter Contract");
             const basePay = contractRates[contract] ?? 250;
