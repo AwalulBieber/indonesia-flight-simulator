@@ -697,6 +697,7 @@ export function mountPrototype(): () => void {
   let flightActive = false;
   let flightThrottle = 0;
   let flightSteering = 0;
+  let simulatedHeading = 180;
   let flightVertical = 0;
   let previousFlightFrame = performance.now();
   const flightStatus = (message: string) => {
@@ -745,7 +746,7 @@ export function mountPrototype(): () => void {
       ctx.fillRect(0, 0, 512, 384);
       if (screensOn) {
         const speed = Math.round(flightThrottle * 320);
-        const heading = Math.round((180 + flightSteering * 45 + 360) % 360);
+        const heading = Math.round((simulatedHeading + 360) % 360);
         const altitude = Math.round(1200 + Math.max(0, flightOffset.z * -8));
         ctx.fillStyle = "#42d9ed";
         ctx.font = "bold 25px Arial";
@@ -1255,6 +1256,7 @@ export function mountPrototype(): () => void {
     const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
     previousFlightFrame = flightNow;
     if (flightActive && flightThrottle > 0) {
+      simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       const forward = flightThrottle * 5.5 * delta;
       const lateral = flightSteering * forward * 0.55;
       const movement = new Vector3(lateral, 0, -forward);
@@ -1262,7 +1264,7 @@ export function mountPrototype(): () => void {
       flightVisualParts.forEach(mesh => { mesh.position.addInPlace(movement); mesh.rotation.z = -flightSteering * 0.22; });
       camera.setTarget(target.add(flightOffset));
     }
-    if (flightActive && flightThrottle > 0) refreshCockpitSystems();
+    if (flightActive) refreshCockpitSystems();
     scene.render();
     frameCount++;
     const now = performance.now();
