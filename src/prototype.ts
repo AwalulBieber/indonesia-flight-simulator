@@ -6,7 +6,7 @@ export function mountPrototype(): () => void {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true }, true);
   const scene = new Scene(engine);
   scene.clearColor = new Color3(0.025, 0.055, 0.085).toColor4(1);
-  const target = new Vector3(3.4, 2.2, 8);
+  const target = new Vector3(16, 2.3, 8);
   const camera = new ArcRotateCamera("aircraft-camera", -Math.PI / 2.5, Math.PI / 3.1, 31, target, scene);
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 9;
@@ -68,6 +68,47 @@ export function mountPrototype(): () => void {
     mullion.position.set(x, 2.8, 1.85);
     mullion.material = terminalMat;
   }
+  // Visible terminal interior props: check-in desks, seating rows, columns and gate signage.
+  const interiorFloor = MeshBuilder.CreateBox("terminal-interior-floor", { width: 20.5, height: 0.12, depth: 11.2 }, scene);
+  interiorFloor.position.set(28, 0.12, 8);
+  interiorFloor.material = roofMat;
+  const counterMat = material("check-in-counter", new Color3(0.20, 0.31, 0.38));
+  const seatMat = material("terminal-seats", new Color3(0.08, 0.42, 0.48));
+  for (const x of [21, 25, 29, 33, 36]) {
+    const counter = MeshBuilder.CreateBox("check-in-counter", { width: 2.3, height: 1.05, depth: 0.8 }, scene);
+    counter.position.set(x, 0.72, 6.1);
+    counter.material = counterMat;
+    const counterTop = MeshBuilder.CreateBox("check-in-counter-top", { width: 2.4, height: 0.12, depth: 0.9 }, scene);
+    counterTop.position.set(x, 1.3, 6.1);
+    counterTop.material = markingMat;
+  }
+  for (const z of [9.2, 10.8]) {
+    for (const x of [22, 25, 28, 31, 34]) {
+      const seatBase = MeshBuilder.CreateBox("terminal-seat-base", { width: 1.1, height: 0.18, depth: 0.42 }, scene);
+      seatBase.position.set(x, 0.62, z);
+      seatBase.material = metalMat;
+      const seatBack = MeshBuilder.CreateBox("terminal-seat-back", { width: 1.1, height: 0.65, depth: 0.16 }, scene);
+      seatBack.position.set(x, 1.0, z + 0.18);
+      seatBack.material = seatMat;
+    }
+  }
+  for (const x of [18.5, 37.5]) {
+    const column = MeshBuilder.CreateCylinder("terminal-support-column", { height: 4.8, diameter: 0.3, tessellation: 10 }, scene);
+    column.position.set(x, 2.6, 8.5);
+    column.material = terminalMat;
+  }
+  const gateSign = MeshBuilder.CreateBox("gate-sign-panel", { width: 4.8, height: 0.75, depth: 0.16 }, scene);
+  gateSign.position.set(28, 4.45, 1.78);
+  gateSign.material = accentMat;
+  for (const x of [20, 28, 36]) {
+    const gatePost = MeshBuilder.CreateBox("gate-number-post", { width: 0.12, height: 1.3, depth: 0.12 }, scene);
+    gatePost.position.set(x, 3.8, 1.65);
+    gatePost.material = yellowMat;
+  }
+  const terminalCanopy = MeshBuilder.CreateBox("terminal-entrance-canopy", { width: 17, height: 0.28, depth: 1.8 }, scene);
+  terminalCanopy.position.set(28, 5.0, 1.1);
+  terminalCanopy.material = roofMat;
+
   // Gate apron stand markings and a simple jet bridge reaching toward the parked aircraft.
   for (const x of [17, 23, 29, 35]) {
     const standLine = MeshBuilder.CreateBox("stand-guidance-line", { width: 0.16, height: 0.025, depth: 8 }, scene);
