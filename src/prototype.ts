@@ -1087,7 +1087,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
   const exteriorMeshes = [fuselage, nose, windshield];
-  exteriorMeshes.forEach(mesh => { mesh.isVisible = false; });
+  // Keep a visible exterior aircraft while the remote cockpit model is loading.
+  exteriorMeshes.forEach(mesh => { mesh.isVisible = true; });
   const fps = document.querySelector<HTMLElement>("#scene-fps");
   const presets: Record<string, { alpha: number; beta: number; radius: number; cockpit?: boolean; cabin?: boolean; target?: Vector3 }> = {
     orbit: { alpha: -Math.PI / 2.5, beta: Math.PI / 3.1, radius: 42 },
