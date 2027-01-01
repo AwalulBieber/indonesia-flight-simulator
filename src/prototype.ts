@@ -19,7 +19,19 @@ export function mountPrototype(): () => void {
   const clockElement = document.querySelector<HTMLElement>("#world-clock");
   const weatherElement = document.querySelector<HTMLElement>("#world-weather");
   const temperatureElement = document.querySelector<HTMLElement>("#world-temperature");
-  const weatherLocation = { name: "Jakarta", latitude: -6.1256, longitude: 106.6559, timezone: "Asia/Jakarta" };
+  const airportWorldLocations: Record<string, { name: string; latitude: number; longitude: number; timezone: string }> = {
+    WIII: { name: "Jakarta", latitude: -6.1256, longitude: 106.6559, timezone: "Asia/Jakarta" },
+    WARR: { name: "Surabaya", latitude: -7.3798, longitude: 112.7870, timezone: "Asia/Jakarta" },
+    WADD: { name: "Bali", latitude: -8.7482, longitude: 115.1672, timezone: "Asia/Makassar" },
+    WIMM: { name: "Medan", latitude: 3.6422, longitude: 98.8853, timezone: "Asia/Jakarta" },
+    WALL: { name: "Makassar", latitude: -5.0616, longitude: 119.5540, timezone: "Asia/Makassar" }
+  };
+  let weatherAirportCode = "WIII";
+  try {
+    const setup = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}") as { flightSetup?: { departure?: string } };
+    weatherAirportCode = String(setup.flightSetup?.departure || "WIII");
+  } catch { weatherAirportCode = "WIII"; }
+  const weatherLocation = airportWorldLocations[weatherAirportCode] || airportWorldLocations.WIII;
   let worldWeatherCode = -1;
   let worldWindSpeed = 0;
   let turbulenceStrength = 0;
@@ -36,11 +48,20 @@ export function mountPrototype(): () => void {
     return "UNKNOWN";
   };
   const updateWorldClock = () => {
-    if (clockElement) clockElement.textContent = "LOCAL TIME · " + new Intl.DateTimeFormat("id-ID", { timeZone: weatherLocation.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()) + " WIB";
+    if (clockElement) clockElement.textContent = "LOCAL TIME · " + new Intl.DateTimeFormat("id-ID", { timeZone: weatherLocation.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()) + (weatherLocation.timezone === "Asia/Makassar" ? " WITA · " : " WIB · ") + weatherLocation.name.toUpperCase();
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: weatherLocation.timezone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
-    const daylight = hour >= 6 && hour < 18;
-    skyLight.intensity = daylight ? (hour >= 7 && hour < 17 ? 0.95 : 0.55) : 0.22;
-    scene.clearColor = (daylight ? new Color3(0.30, 0.52, 0.68) : new Color3(0.012, 0.025, 0.055)).toColor4(1);
+    const minute = Number(new Intl.DateTimeFormat("en-US", { timeZone: weatherLocation.timezone, minute: "2-digit" }).format(new Date()));
+    const localHour = hour + minute / 60;
+    const sunriseBlend = Math.max(0, 1 - Math.abs(localHour - 6.5) / 1.8);
+    const sunsetBlend = Math.max(0, 1 - Math.abs(localHour - 17.5) / 1.8);
+    const twilight = Math.max(sunriseBlend, sunsetBlend);
+    const daylight = localHour >= 6 && localHour < 18;
+    skyLight.intensity = daylight ? 0.62 + (1 - twilight) * 0.33 : 0.14 + twilight * 0.22;
+    const nightSky = new Color3(0.012, 0.025, 0.055);
+    const daySky = new Color3(0.30, 0.52, 0.68);
+    const twilightSky = new Color3(0.48, 0.30, 0.29);
+    const baseSky = Color3.Lerp(nightSky, daySky, daylight ? Math.min(1, localHour < 7 ? (localHour - 6) : localHour > 17 ? (18 - localHour) : 1) : 0);
+    scene.clearColor = Color3.Lerp(baseSky, twilightSky, twilight * 0.62).toColor4(1);
   };
   const refreshWorldWeather = async () => {
     if (weatherElement) weatherElement.textContent = "WEATHER · UPDATING";
@@ -130,7 +151,7 @@ export function mountPrototype(): () => void {
     drop.isVisible = false;
     return drop;
   });
-  const worldCenter = { lat: -6.1256, lon: 106.6559 };
+  const worldCenter = { lat: weatherLocation.latitude, lon: weatherLocation.longitude };
   const toScene = (lat: number, lon: number) => ({
     x: (lon - worldCenter.lon) * 111320 * Math.cos(worldCenter.lat * Math.PI / 180) * 0.1,
     z: -(lat - worldCenter.lat) * 111320 * 0.1
