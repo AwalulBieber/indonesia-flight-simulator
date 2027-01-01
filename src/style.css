@@ -164,3 +164,31 @@
 .start-screen-hidden{display:none!important}.menu-return{border:0;background:none;color:#85a9bc;font-size:8px;letter-spacing:1px;cursor:pointer;margin-right:8px}.menu-return:hover{color:var(--cyan)}
 @media(max-width:760px){.start-screen{padding:20px 20px 18px}.start-version{font-size:7px}.start-content{grid-template-columns:1fr;gap:0;margin:12px auto}.start-copy{padding:15px 0 0}.start-copy h1{font-size:clamp(49px,12vw,76px);letter-spacing:-3px}.start-copy>p{font-size:11px;max-width:380px}.start-actions{margin-top:20px}.start-play,.start-secondary{height:47px;padding:0 16px;min-width:0}.start-links{margin-top:22px;gap:17px}.start-scene{height:34vh;min-height:190px;max-height:290px;width:100%;border-radius:100px 100px 8px 8px}.start-sun{width:55px;height:55px}.start-footer{font-size:6px;letter-spacing:.8px}.start-footer span:last-child{text-align:right;max-width:48%}}
 @media(max-height:650px) and (min-width:761px){.start-content{margin:8px auto}.start-scene{height:65vh;min-height:250px}.start-copy h1{font-size:clamp(45px,6vw,70px)}.start-links{margin-top:20px}}
+
+
+/* Full-screen aircraft backdrop with the menu anchored on the left */
+.start-screen{isolation:isolate;background:linear-gradient(90deg,rgba(4,10,18,.97) 0%,rgba(4,10,18,.82) 34%,rgba(4,10,18,.28) 70%,rgba(4,10,18,.2) 100%),radial-gradient(ellipse at 76% 42%,#28556a 0%,#10283b 42%,#07111d 78%)}
+.start-screen:before{z-index:-1;opacity:.12}
+.start-content{display:block;max-width:1320px;margin:25px auto;width:100%;min-height:min(66vh,650px)}
+.start-copy{position:relative;z-index:3;width:min(510px,48%);padding:35px 0}
+.start-scene{position:absolute;z-index:1;inset:-110px -8vw -30px 24%;height:auto;min-height:0;width:auto;border:0;border-radius:0;background:transparent;overflow:hidden;pointer-events:none;opacity:1}
+.start-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08111d 0%,#08111d22 34%,transparent 72%),linear-gradient(0deg,#07111d 0%,transparent 35%);z-index:0}
+.start-scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;border-radius:0;background:linear-gradient(0deg,#0a1825aa,transparent);transform:none;z-index:0}
+.start-plane{position:absolute;left:57%;top:43%;font-size:clamp(180px,31vw,440px);transform:translate(-50%,-50%) rotate(-13deg);color:#d9eaf2;text-shadow:0 12px 45px #0009,0 0 45px #82d9ed44;opacity:.9}
+.start-runway{left:43%;right:5%;bottom:-8%;height:39%;opacity:.7}
+.start-sun{right:18%;top:14%;width:130px;height:130px;opacity:.45}
+.start-cloud{z-index:1}
+.start-coordinate{left:auto;right:9%;bottom:24px;text-align:right;z-index:2}
+.start-horizon{z-index:1}
+.start-copy .eyebrow{font-size:9px}
+.start-copy>p{max-width:410px}
+@media(max-width:760px){
+ .start-screen{background:linear-gradient(90deg,rgba(4,10,18,.95),rgba(4,10,18,.64)),radial-gradient(ellipse at 78% 40%,#28556a 0%,#10283b 50%,#07111d 90%)}
+ .start-content{position:relative;min-height:calc(100svh - 125px);display:flex;align-items:center;margin:8px auto}
+ .start-copy{width:min(100%,430px);padding:15px 0;z-index:3}
+ .start-scene{inset:-40px -28vw -10px 0;width:auto;height:auto;min-height:0;max-height:none;max-width:none;border:0;border-radius:0;opacity:.78}
+ .start-plane{left:73%;top:43%;font-size:clamp(190px,53vw,330px)}
+ .start-runway{left:38%;right:-8%;height:35%}
+ .start-sun{width:75px;height:75px}
+ .start-coordinate{right:5%;bottom:12px;font-size:6px}
+}
