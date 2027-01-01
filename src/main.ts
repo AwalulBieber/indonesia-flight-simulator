@@ -151,7 +151,7 @@ function flightlog() {
 }
 
 function pilotProfile() {
-  let profile: {pilotName?: string; xp?: number; completedFlights?: number; totalSeconds?: number} = {};
+  let profile: {pilotName?: string; xp?: number; completedFlights?: number; totalSeconds?: number; airline?: string; contract?: string; credits?: number; totalEarned?: number} = {};
   let entries: Array<{destination?: string; airport?: string; durationSeconds?: number; completedAt?: string}> = [];
   try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
   try {
@@ -201,7 +201,7 @@ function setSection(section: Section, startFlight = false) {
   if (current) current.textContent = title;
   stopPrototype?.();
   stopPrototype = undefined;
-  page.innerHTML = renderers[section]();
+  if (page) page.innerHTML = renderers[section]();
   if (section === "academy") {
     let role: "pilot" | "atc" = "pilot"; let step = 0; let micChecked = false;
     const lesson = document.querySelector<HTMLElement>("#academy-lesson");
