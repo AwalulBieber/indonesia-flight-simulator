@@ -593,13 +593,12 @@ export function mountPrototype(startWithCinematic = false): () => void {
 
 
   // A320 cockpit: textured third-party GLB, loaded as a real model (not procedural box geometry).
-  const panelMat = material("cockpit-panel", new Color3(0.055, 0.085, 0.12), 0.45);
   const trimMat = material("cockpit-trim", new Color3(0.28, 0.36, 0.42), 0.55);
   const cockpitSwitches: Array<{ mesh: Mesh; label: string; enabled: boolean }> = [];
   const instrumentScreens: Array<{ screen: Mesh; texture: DynamicTexture }> = [];
   const cockpitTarget = new Vector3(3.4, 2.62, 0.88);
   let cockpitModelRoot: TransformNode | null = null;
-  let cockpitThrustLevers: Mesh[] = [];
+  let parkingBrakeSet = true;
 
   const A320_MODEL_BASE = "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/";
   const A320_EYE = new Vector3(-0.45, 0.69, 2.6);
@@ -660,7 +659,6 @@ export function mountPrototype(startWithCinematic = false): () => void {
     }
     root.position.set(cockpitTarget.x - A320_EYE.x, cockpitTarget.y - A320_EYE.y, cockpitTarget.z - A320_EYE.z);
     cockpitModelRoot = root;
-    cockpitThrustLevers = loaded.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && (mesh.name === "thrust-left" || mesh.name === "thrust-right"));
     for (const hotspot of A320_HOTSPOTS) {
       const hit = MeshBuilder.CreateSphere("a320-hit-" + hotspot.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), {
         diameter: hotspot.radius * 2.4,
@@ -673,7 +671,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
       hitMaterial.alpha = 0.001;
       hitMaterial.disableDepthWrite = true;
       hit.material = hitMaterial;
-      cockpitSwitches.push({ mesh: hit, label: hotspot.label, enabled: false });
+      cockpitSwitches.push({ mesh: hit, label: hotspot.label, enabled: hotspot.label === "PARK BRAKE" });
     }
     addA320Screen("captain-pfd", [-0.634, 0.426, 1.748], [-0.449, 0.426, 1.748], [-0.634, 0.269, 1.794]);
     addA320Screen("captain-nd", [-0.436, 0.426, 1.748], [-0.261, 0.426, 1.748], [-0.436, 0.269, 1.794]);
@@ -1298,7 +1296,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     });
     const status = document.querySelector<HTMLElement>("#cockpit-system-status");
     const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
-    const state = screensOn ? "DISPLAYS ACTIVE" : powered ? "POWER ON · AVIONICS/DISPLAY REQUIRED" : "COCKPIT POWER OFF";
+    const state = screensOn ? "DISPLAYS ACTIVE" : powered ? "POWER ON · AVIONICS REQUIRED" : "COCKPIT POWER OFF";
     if (status) status.textContent = state + (active.length ? " · " + active.join(" / ") : "");
   };
   const cockpitTapHandler = (event: PointerEvent) => {
@@ -1321,6 +1319,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     changed.emissiveColor = control.enabled ? new Color3(0.08, 0.62, 0.72) : new Color3(0.015, 0.025, 0.035);
     control.mesh.material = changed;
     if (control.label === "PARK BRAKE") {
+      parkingBrakeSet = control.enabled;
       const state = document.querySelector<HTMLElement>("#cockpit-system-status");
       if (state) state.textContent = control.enabled ? "PARKING BRAKE · SET" : "PARKING BRAKE · RELEASED";
     }
@@ -1600,6 +1599,9 @@ export function mountPrototype(startWithCinematic = false): () => void {
         flightLanded = false;
         flightThrottle = 0;
         flightSteering = 0;
+        parkingBrakeSet = true;
+        const parkingBrakeControl = cockpitSwitches.find(item => item.label === "PARK BRAKE");
+        if (parkingBrakeControl) parkingBrakeControl.enabled = true;
         routeDistance = 0;
         flightElapsedSeconds = 0;
         savedFlightCount = 0;
@@ -2076,7 +2078,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
         }
       }
     }
-    if (flightActive && flightThrottle > 0) {
+    if (flightActive && flightThrottle > 0 && !parkingBrakeSet) {
       const weatherDrift = Math.sin(flightElapsedSeconds * 2.4) * turbulenceStrength * 0.12;
       simulatedHeading = (simulatedHeading + (flightSteering * 34 + weatherDrift) * delta + 360) % 360;
       updateFlightProgress();
