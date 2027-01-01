@@ -845,6 +845,22 @@ export function mountPrototype(): () => void {
     if (detail) detail.textContent = activeGameFailure?.detail || "No active event";
   };
   const routeLength = 45;
+  // Approximate scheduled flight durations (minutes) between supported game airports.
+  // Gameplay compresses each route to one quarter of its real-world duration.
+  const routeDurationMinutes: Record<string, number> = {
+    "WIII-WARR": 95, "WIII-WADD": 120, "WIII-WIMM": 140, "WIII-WALL": 155,
+    "WARR-WADD": 60, "WARR-WIMM": 145, "WARR-WALL": 110,
+    "WADD-WIMM": 165, "WADD-WALL": 95, "WIMM-WALL": 250
+  };
+  const profileForRoute = (() => {
+    try { return JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}") as { flightSetup?: { departure?: string; arrival?: string } }; }
+    catch { return {}; }
+  })();
+  const departureCode = String(profileForRoute.flightSetup?.departure || "WIII");
+  const arrivalCode = String(profileForRoute.flightSetup?.arrival || "WARR");
+  const routeKey = [departureCode, arrivalCode].sort().join("-");
+  const realFlightMinutes = routeDurationMinutes[routeKey] || 100;
+  const targetGameDurationSeconds = realFlightMinutes * 60 / 4;
   const updateFlightProgress = () => {
     const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
     const phase = flightLanded ? "LANDED" : percent >= 100 ? "LANDING READY" : percent >= 72 ? "APPROACH" : "EN ROUTE";
@@ -1558,7 +1574,7 @@ export function mountPrototype(): () => void {
     if (flightActive && flightThrottle > 0) {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       updateFlightProgress();
-      const forward = flightThrottle * (routeLength / 3600) * delta; // Full-throttle game flight target: 60 minutes.
+      const forward = flightThrottle * (routeLength / targetGameDurationSeconds) * delta; // 4x time compression: game duration is one quarter of the route estimate.
       if (routeDistance < routeLength) {
         routeDistance = Math.min(routeLength, routeDistance + forward);
         if (routeDistance >= routeLength) {
