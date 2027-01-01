@@ -135,6 +135,18 @@ export function mountPrototype(): () => void {
     puddle.material = puddleMat;
     return puddle;
   });
+  const puddleRippleMat = material("runway-puddle-ripples", new Color3(0.58, 0.72, 0.84), 0.12);
+  puddleRippleMat.emissiveColor = new Color3(0.08, 0.13, 0.18);
+  puddleRippleMat.alpha = 0;
+  const puddleRipples = Array.from({ length: 4 }, (_, i) => {
+    const ripple = MeshBuilder.CreateTorus("runway-puddle-ripple", { diameter: 0.55, thickness: 0.025, tessellation: 12 }, scene);
+    ripple.rotation.x = Math.PI / 2;
+    ripple.position.set(-3.8 + (i % 2) * 7.4, 0.17, -17 + i * 11);
+    ripple.material = puddleRippleMat;
+    ripple.isVisible = false;
+    return ripple;
+  });
+  let puddleRippleClock = 0;
   const markingMat = material("marking-material", new Color3(0.82, 0.86, 0.88));
   const bodyMat = material("aircraft-white", new Color3(0.82, 0.87, 0.91), 0.35);
   const accentMat = material("aircraft-teal", new Color3(0.05, 0.53, 0.60), 0.4);
@@ -1794,6 +1806,17 @@ export function mountPrototype(): () => void {
     const reflectionStrength = runwayWetness * Math.max(0, 1 - daylightBlend) * 0.72;
     runwayReflectionMat.alpha += (reflectionStrength - runwayReflectionMat.alpha) * Math.min(1, delta * 1.4);
     runwayLightReflections.forEach(reflection => { reflection.isVisible = reflectionStrength > 0.025; });
+    puddleRippleClock += delta;
+    const ripplePhase = (puddleRippleClock % 1.8) / 1.8;
+    const rippleScale = 0.55 + ripplePhase * 1.35;
+    const rippleAlpha = runwayWetness > 0.12 ? runwayWetness * (1 - ripplePhase) * 0.42 : 0;
+    puddleRippleMat.alpha += (rippleAlpha - puddleRippleMat.alpha) * Math.min(1, delta * 2.5);
+    puddleRipples.forEach((ripple, index) => {
+      ripple.isVisible = runwayWetness > 0.12;
+      const phaseOffset = (ripplePhase + index * 0.24) % 1;
+      const scale = 0.55 + phaseOffset * 1.35;
+      ripple.scaling.set(scale, scale, scale);
+    });
     const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
     const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
     const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
