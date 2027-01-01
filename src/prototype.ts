@@ -463,7 +463,7 @@ export function mountPrototype(): () => void {
   }
   // Terminal NPCs: original open-world-inspired characters with carry-on luggage.
   const terminalRoots: TransformNode[] = [];
-  const terminalTargets: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; delay: number }> = [];
+  const terminalTargets: Array<{ root: TransformNode; startX: number; startZ: number; endX: number; endZ: number; gateX: number; gateZ: number; delay: number }> = [];
   let terminalWalkStartedAt = -1;
   let terminalWalkComplete = false;
   const luggageMat = material("npc-carry-on", new Color3(0.16, 0.20, 0.25), 0.55);
@@ -499,7 +499,7 @@ export function mountPrototype(): () => void {
     handle.parent = root; handle.position.set(0.48, 0.74, -0.02); handle.material = luggageHandleMat;
     root.setEnabled(false);
     terminalRoots.push(root);
-    terminalTargets.push({ root, startX, startZ, endX: [21,25,29,33,36,21,25,29][i], endZ: 7.55 + (i % 2) * 0.55, delay: i * 650 });
+    terminalTargets.push({ root, startX, startZ, endX: [21,25,29,33,36,21,25,29][i], endZ: 7.55 + (i % 2) * 0.55, gateX: 13.2 + (i % 4) * 0.45, gateZ: 1.7 + Math.floor(i / 4) * 0.45, delay: i * 650 });
   }
   const cabinDetails = [cabinFloor, aisle, cabinSideLeft, cabinSideRight, ...overheadBins, ...passengerSeats, ...serviceArea, ...cabinLights];
   cabinDetails.forEach(mesh => { mesh.isVisible = false; });
@@ -545,7 +545,9 @@ export function mountPrototype(): () => void {
         terminalWalkStartedAt = performance.now();
         terminalWalkComplete = false;
         terminalRoots.forEach(root => root.setEnabled(true));
-        button.textContent = "Terminal: Walking";
+        button.textContent = "Terminal: Check-in";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Check-in in progress · boarding passes being prepared";
         button.classList.add("selected");
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
@@ -585,15 +587,25 @@ export function mountPrototype(): () => void {
       const elapsed = performance.now() - terminalWalkStartedAt;
       let finished = true;
       for (const passenger of terminalTargets) {
-        const t = Math.max(0, Math.min(1, (elapsed - passenger.delay) / 4200));
-        if (t < 1) finished = false;
-        const eased = t * t * (3 - 2 * t);
-        passenger.root.position.x = passenger.startX + (passenger.endX - passenger.startX) * eased;
-        passenger.root.position.z = passenger.startZ + (passenger.endZ - passenger.startZ) * eased;
-        passenger.root.position.y = 0.2 + (t > 0 && t < 1 ? Math.abs(Math.sin(t * Math.PI * 9)) * 0.035 : 0);
-        passenger.root.rotation.y = Math.atan2(passenger.endX - passenger.startX, passenger.startZ - passenger.endZ);
+        const checkinT = Math.max(0, Math.min(1, (elapsed - passenger.delay) / 4200));
+        const gateT = Math.max(0, Math.min(1, (elapsed - 5600 - passenger.delay) / 4200));
+        if (gateT < 1) finished = false;
+        const easedCheckin = checkinT * checkinT * (3 - 2 * checkinT);
+        const easedGate = gateT * gateT * (3 - 2 * gateT);
+        const checkinX = passenger.startX + (passenger.endX - passenger.startX) * easedCheckin;
+        const checkinZ = passenger.startZ + (passenger.endZ - passenger.startZ) * easedCheckin;
+        passenger.root.position.x = gateT > 0 ? passenger.endX + (passenger.gateX - passenger.endX) * easedGate : checkinX;
+        passenger.root.position.z = gateT > 0 ? passenger.endZ + (passenger.gateZ - passenger.endZ) * easedGate : checkinZ;
+        const walking = (checkinT > 0 && checkinT < 1) || (gateT > 0 && gateT < 1);
+        passenger.root.position.y = 0.2 + (walking ? Math.abs(Math.sin(elapsed * 0.012)) * 0.035 : 0);
+        const dx = gateT > 0 ? passenger.gateX - passenger.endX : passenger.endX - passenger.startX;
+        const dz = gateT > 0 ? passenger.gateZ - passenger.endZ : passenger.endZ - passenger.startZ;
+        passenger.root.rotation.y = Math.atan2(dx, dz);
       }
-      if (finished) { terminalWalkComplete = true; const walkButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="terminal-walk"]'); if (walkButton) walkButton.textContent = "Terminal: At check-in"; }
+      const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+      const checkedIn = elapsed >= 5600;
+      if (flowStatus) flowStatus.textContent = checkedIn ? "Check-in complete · boarding passes issued · walking to jet bridge" : "Passengers approaching check-in counters";
+      if (finished) { terminalWalkComplete = true; const walkButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="terminal-walk"]'); if (walkButton) walkButton.textContent = "Terminal: At jet bridge"; if (flowStatus) flowStatus.textContent = "Check-in complete · boarding passes issued · passengers at jet bridge"; }
     }
     if (boardingStartedAt < 0 || boardingComplete) return;
     const elapsed = performance.now() - boardingStartedAt;
