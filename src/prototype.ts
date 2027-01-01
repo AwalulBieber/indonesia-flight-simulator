@@ -1042,7 +1042,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
     front: { alpha: -Math.PI / 2, beta: Math.PI / 2.1, radius: 32 },
     side: { alpha: 0, beta: Math.PI / 2.2, radius: 38 },
     top: { alpha: -Math.PI / 2, beta: 0.18, radius: 40 },
-    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 4.2, cockpit: true, target: cockpitTarget },
+    cockpit: { alpha: Math.PI / 2, beta: Math.PI / 2.12, radius: 1.75, cockpit: true, target: new Vector3(3.4, 2.62, 0.88) },
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
     terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
@@ -1330,7 +1330,9 @@ export function mountPrototype(startWithCinematic = false): () => void {
     if (status) status.textContent = state + (active.length ? " · " + active.join(" / ") : "");
   };
   const cockpitTapHandler = (event: PointerEvent) => {
-    const picked = scene.pick(scene.pointerX, scene.pointerY);
+    const renderScaleX = engine.getRenderWidth() / Math.max(1, canvas.clientWidth);
+    const renderScaleY = engine.getRenderHeight() / Math.max(1, canvas.clientHeight);
+    const picked = scene.pick(event.offsetX * renderScaleX, event.offsetY * renderScaleY);
     const mesh = picked?.hit ? picked.pickedMesh : null;
     if (mesh === instrumentScreens[1]?.screen) {
       selectedDestination = (selectedDestination + 1) % simDestinations.length;
