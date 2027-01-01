@@ -559,6 +559,34 @@ export function mountPrototype(): () => void {
     serviceTrafficRoots.push(root);
     serviceTrafficRoutes.push({ root, startX, startZ, endX: i === 0 ? 33 : 20, endZ: i === 0 ? 14.8 : 3.8, delay: i * 1800 });
   }
+  // Baggage loader and lightweight moving luggage props for the apron scene.
+  const baggageLoader = new TransformNode("baggage-loader-root", scene);
+  baggageLoader.position.set(10.2, 0, 10.8);
+  const loaderBody = MeshBuilder.CreateBox("baggage-loader-body", { width: 1.35, height: 0.72, depth: 2.1 }, scene);
+  loaderBody.parent = baggageLoader; loaderBody.position.set(0, 0.55, 0); loaderBody.material = vehicleWhite;
+  const loaderCab = MeshBuilder.CreateBox("baggage-loader-cab", { width: 1.1, height: 0.62, depth: 0.85 }, scene);
+  loaderCab.parent = baggageLoader; loaderCab.position.set(0, 1.12, -0.55); loaderCab.material = glassMat;
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    const wheel = MeshBuilder.CreateCylinder("baggage-loader-wheel", { height: 0.14, diameter: 0.38, tessellation: 8 }, scene);
+    wheel.parent = baggageLoader; wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 0.68, 0.3, end * 0.68); wheel.material = darkMat;
+  }
+  const conveyor = MeshBuilder.CreateBox("baggage-loader-conveyor", { width: 0.92, height: 0.16, depth: 4.7 }, scene);
+  conveyor.parent = baggageLoader; conveyor.position.set(-0.1, 1.48, 2.9); conveyor.rotation.x = -0.08; conveyor.material = metalMat;
+  const conveyorSideA = MeshBuilder.CreateBox("baggage-conveyor-rail", { width: 0.09, height: 0.2, depth: 4.7 }, scene);
+  conveyorSideA.parent = baggageLoader; conveyorSideA.position.set(-0.62, 1.62, 2.9); conveyorSideA.rotation.x = -0.08; conveyorSideA.material = vehicleOrange;
+  const conveyorSideB = conveyorSideA.clone("baggage-conveyor-rail-b");
+  if (conveyorSideB) conveyorSideB.position.x = 0.42;
+  const baggageBoxes: Array<{ mesh: ReturnType<typeof MeshBuilder.CreateBox>; offset: number }> = [];
+  const baggageMatA = material("baggage-case-blue", new Color3(0.08, 0.25, 0.48), 0.65);
+  const baggageMatB = material("baggage-case-orange", new Color3(0.72, 0.28, 0.08), 0.65);
+  for (let i = 0; i < 5; i++) {
+    const bag = MeshBuilder.CreateBox("moving-baggage-case", { width: 0.52, height: 0.42, depth: 0.58 }, scene);
+    bag.parent = baggageLoader; bag.position.set(-0.1, 1.82, 0.8 + i * 0.82); bag.material = i % 2 ? baggageMatA : baggageMatB;
+    bag.isVisible = false;
+    baggageBoxes.push({ mesh: bag, offset: i * 0.9 });
+  }
+  let baggageStartedAt = -1;
+  let baggageComplete = false;
   let apronActivityStartedAt = -1;
   let apronActivityComplete = false;
 
@@ -632,6 +660,25 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset apron";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Apron activity reset · simulation only";
+      } else if (action === "baggage") {
+        baggageStartedAt = performance.now();
+        baggageComplete = false;
+        baggageLoader.setEnabled(true);
+        baggageBoxes.forEach(item => { item.mesh.isVisible = true; });
+        button.textContent = "Baggage: Loading";
+        button.classList.add("selected");
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Baggage loader active · luggage moving on conveyor · simulation only";
+      } else if (action === "reset-baggage") {
+        baggageStartedAt = -1;
+        baggageComplete = false;
+        baggageBoxes.forEach(item => { item.mesh.isVisible = false; item.mesh.position.z = 0.8 + item.offset; });
+        baggageLoader.setEnabled(false);
+        const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="baggage"]');
+        if (startButton) { startButton.textContent = "Start baggage loading"; startButton.classList.remove("selected"); }
+        button.textContent = "Reset baggage";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Baggage loading reset · simulation only";
       } else if (action === "door") {
         aftDoorOpen = !aftDoorOpen;
         aftCabinDoor.rotation.y = aftDoorOpen ? -1.15 : 0;
@@ -668,6 +715,25 @@ export function mountPrototype(): () => void {
   });
 
   const boardingObserver = scene.onBeforeRenderObservable.add(() => {
+    if (baggageStartedAt >= 0 && !baggageComplete) {
+      const baggageElapsed = performance.now() - baggageStartedAt;
+      let allDelivered = true;
+      for (const item of baggageBoxes) {
+        const progress = Math.max(0, Math.min(1, (baggageElapsed - item.offset * 420) / 4200));
+        if (progress < 1) allDelivered = false;
+        const eased = progress * progress * (3 - 2 * progress);
+        item.mesh.position.x = -0.1 - eased * 3.15;
+        item.mesh.position.z = 0.8 + item.offset;
+        item.mesh.position.y = 1.82 + Math.sin(progress * Math.PI) * 0.04;
+      }
+      if (allDelivered) {
+        baggageComplete = true;
+        const baggageButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="baggage"]');
+        if (baggageButton) baggageButton.textContent = "Baggage: Complete";
+        const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
+        if (flowStatus) flowStatus.textContent = "Baggage loading complete · luggage transferred toward aircraft · simulation only";
+      }
+    }
     if (apronActivityStartedAt >= 0 && !apronActivityComplete) {
       const activityElapsed = performance.now() - apronActivityStartedAt;
       let staffDone = true;
