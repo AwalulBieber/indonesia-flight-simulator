@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { onSharedAircraftState, sendSharedAircraftState, type SharedAircraftState } from "./multiplayer";
 
 export function mountPrototype(): () => void {
@@ -1057,6 +1057,10 @@ export function mountPrototype(): () => void {
     heading: number;
     targetHeading: number;
     lastSeen: number;
+    label: ReturnType<typeof MeshBuilder.CreatePlane>;
+    labelTexture: DynamicTexture;
+    name: string;
+    phase: string;
   }>();
   const remoteBodyMat = material("remote-aircraft-body", new Color3(0.16, 0.76, 0.82), 0.42);
   const remoteAccentMat = material("remote-aircraft-accent", new Color3(0.055, 0.30, 0.38), 0.5);
@@ -1072,14 +1076,33 @@ export function mountPrototype(): () => void {
     tail.position.set(0, 0.12, 6.0); tail.material = remoteBodyMat; tail.parent = root;
     const fin = MeshBuilder.CreateBox("remote-fin-" + state.playerId, { width: 0.16, height: 1.8, depth: 1.5 }, scene);
     fin.position.set(0, 0.9, 6.0); fin.material = remoteAccentMat; fin.parent = root;
+    const label = MeshBuilder.CreatePlane("remote-label-" + state.playerId, { width: 7.5, height: 1.65 }, scene);
+    label.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    label.position.y = 5.2;
+    label.parent = root;
+    const labelTexture = new DynamicTexture("remote-label-texture-" + state.playerId, { width: 512, height: 112 }, scene, true);
+    labelTexture.hasAlpha = true;
+    const labelMaterial = new StandardMaterial("remote-label-material-" + state.playerId, scene);
+    labelMaterial.diffuseTexture = labelTexture;
+    labelMaterial.opacityTexture = labelTexture;
+    labelMaterial.emissiveColor = new Color3(1, 1, 1);
+    labelMaterial.disableLighting = true;
+    label.material = labelMaterial;
+    const drawLabel = (name: string, phase: string) => {
+      labelTexture.clear();
+      labelTexture.drawText(name.slice(0, 22), null, 48, "bold 34px Arial", "#f4fbff", "rgba(8,18,29,0.88)", true);
+      labelTexture.drawText(phase.slice(0, 22), null, 88, "24px Arial", "#76dce8", "transparent", true);
+    };
+    drawLabel(state.name, state.phase);
     root.position.set(state.x, state.y, state.z);
     root.rotation.y = (state.heading - 180) * Math.PI / 180;
     root.setEnabled(true);
-    return { root, target: new Vector3(state.x, state.y, state.z), heading: state.heading, targetHeading: state.heading, lastSeen: Date.now() };
+    return { root, target: new Vector3(state.x, state.y, state.z), heading: state.heading, targetHeading: state.heading, lastSeen: Date.now(), label, labelTexture, name: state.name, phase: state.phase };
   };
   const removeRemoteAircraft = (playerId: string) => {
     const aircraft = remoteAircraft.get(playerId);
     if (!aircraft) return;
+    aircraft.labelTexture.dispose();
     aircraft.root.getChildMeshes().forEach(mesh => mesh.dispose());
     aircraft.root.dispose();
     remoteAircraft.delete(playerId);
@@ -1097,6 +1120,13 @@ export function mountPrototype(): () => void {
     aircraft.target.set(state.x, state.y, state.z);
     aircraft.targetHeading = state.heading;
     aircraft.lastSeen = Date.now();
+    if (aircraft.name !== state.name || aircraft.phase !== state.phase) {
+      aircraft.name = state.name;
+      aircraft.phase = state.phase;
+      aircraft.labelTexture.clear();
+      aircraft.labelTexture.drawText(state.name.slice(0, 22), null, 48, "bold 34px Arial", "#f4fbff", "rgba(8,18,29,0.88)", true);
+      aircraft.labelTexture.drawText(state.phase.slice(0, 22), null, 88, "24px Arial", "#76dce8", "transparent", true);
+    }
   });
   let lastMultiplayerSend = 0;
   let flightActive = false;
@@ -2057,7 +2087,8 @@ export function mountPrototype(): () => void {
         y: 2.45 + flightOffset.y,
         z: 8 + flightOffset.z,
         heading: simulatedHeading,
-        airborne: flightActive
+        airborne: flightActive,
+        phase: flightLanded ? "LANDED" : routeDistance >= routeLength ? "LANDING READY" : flightActive ? "IN FLIGHT" : "ON GROUND"
       });
     }
     if (flightActive) refreshCockpitSystems();
