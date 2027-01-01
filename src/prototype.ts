@@ -1,4 +1,5 @@
-import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, Mesh, MeshBuilder, Scene, SceneLoader, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
 import { onSharedAircraftState, sendSharedAircraftState, type SharedAircraftState } from "./multiplayer";
 
 export function mountPrototype(startWithCinematic = false): () => void {
@@ -590,124 +591,101 @@ export function mountPrototype(startWithCinematic = false): () => void {
   noseWheel.material = darkMat;
 
 
-  // Cockpit visual blockout: geometry only, with no functional flight instruments.
-  const cockpitFloor = MeshBuilder.CreateBox("cockpit-floor", { width: 2.7, height: 0.12, depth: 3.2 }, scene);
-  cockpitFloor.position.set(3.4, 1.75, 2.2);
-  cockpitFloor.material = roofMat;
+  // A320 cockpit: textured third-party GLB, loaded as a real model (not procedural box geometry).
   const panelMat = material("cockpit-panel", new Color3(0.055, 0.085, 0.12), 0.45);
-  const screenMat = material("cockpit-display-glass", new Color3(0.015, 0.055, 0.075), 0.18);
-  const seatMatCockpit = material("pilot-seat-fabric", new Color3(0.12, 0.19, 0.25), 0.9);
   const trimMat = material("cockpit-trim", new Color3(0.28, 0.36, 0.42), 0.55);
-  const instrumentPanel = MeshBuilder.CreateBox("instrument-panel", { width: 2.65, height: 0.68, depth: 0.32 }, scene);
-  instrumentPanel.position.set(3.4, 2.48, 0.95);
-  instrumentPanel.material = panelMat;
-  const instrumentScreens: Array<{ screen: ReturnType<typeof MeshBuilder.CreateBox>; accent: ReturnType<typeof MeshBuilder.CreateBox>; texture: DynamicTexture }> = [];
-  for (const x of [2.72, 3.4, 4.08]) {
-    const display = MeshBuilder.CreateBox("instrument-display", { width: 0.52, height: 0.38, depth: 0.035 }, scene);
-    display.position.set(x, 2.5, 0.775);
-    const displayTexture = new DynamicTexture("instrument-data-" + x, { width: 512, height: 384 }, scene, false);
-    const displayMaterial = new StandardMaterial("instrument-data-material-" + x, scene);
-    displayMaterial.diffuseTexture = displayTexture;
-    displayMaterial.emissiveColor = new Color3(0.015, 0.055, 0.07);
+  const cockpitSwitches: Array<{ mesh: Mesh; label: string; enabled: boolean }> = [];
+  const instrumentScreens: Array<{ screen: Mesh; texture: DynamicTexture }> = [];
+  const cockpitTarget = new Vector3(3.4, 2.62, 0.88);
+  let cockpitModelRoot: TransformNode | null = null;
+  let cockpitThrustLevers: Mesh[] = [];
+  let cockpitModelFailed = false;
+
+  const A320_MODEL_BASE = "https://raw.githubusercontent.com/Vaatsal-source/FlightSimulator/2799198a8593c9f8fec3b15b59a611c713efad21/public/models/aircraft/";
+  const A320_EYE = new Vector3(-0.45, 0.69, 2.6);
+  const A320_HOTSPOTS: Array<{ label: string; point: [number, number, number]; radius: number }> = [
+    { label: "MASTER", point: [-0.002, 1.115, 2.44], radius: 0.017 },
+    { label: "BATTERY", point: [-0.031, 1.116, 2.44], radius: 0.017 },
+    { label: "AVIONICS", point: [-0.283, 1.151, 2.612], radius: 0.024 },
+    { label: "APU", point: [-0.002, 1.015, 2.186], radius: 0.021 },
+    { label: "APU START", point: [-0.001, 1.0, 2.147], radius: 0.019 },
+    { label: "BEACON", point: [-0.098, 1.009, 2.189], radius: 0.019 },
+    { label: "LANDING", point: [-0.102, 0.996, 2.141], radius: 0.014 },
+    { label: "ENGINE 1", point: [-0.023, 0.045, 2.304], radius: 0.021 },
+    { label: "ENGINE 2", point: [0.026, 0.045, 2.304], radius: 0.021 },
+    { label: "FLAPS", point: [0.079, 0.035, 2.402], radius: 0.032 },
+    { label: "PARK BRAKE", point: [0.021, 0.035, 2.549], radius: 0.036 }
+  ];
+
+  const addA320Screen = (
+    name: string,
+    tl: [number, number, number],
+    tr: [number, number, number],
+    bl: [number, number, number]
+  ) => {
+    if (!cockpitModelRoot) return;
+    const topLeft = new Vector3(...tl);
+    const topRight = new Vector3(...tr);
+    const bottomLeft = new Vector3(...bl);
+    const width = Vector3.Distance(topLeft, topRight);
+    const height = Vector3.Distance(topLeft, bottomLeft);
+    const center = topLeft.add(topRight).add(bottomLeft).scale(1 / 3).add(new Vector3(0, 0, 0.002));
+    const display = MeshBuilder.CreatePlane("a320-live-" + name, { width, height }, scene);
+    display.position.copyFrom(center);
+    display.rotation.x = -Math.atan2(Math.abs(bottomLeft.z - topLeft.z), Math.abs(topLeft.y - bottomLeft.y));
+    display.parent = cockpitModelRoot;
+    display.isPickable = true;
+    const texture = new DynamicTexture("a320-live-texture-" + name, { width: 512, height: 384 }, scene, false);
+    const displayMaterial = new StandardMaterial("a320-live-material-" + name, scene);
+    displayMaterial.diffuseTexture = texture;
+    displayMaterial.emissiveTexture = texture;
+    displayMaterial.emissiveColor = new Color3(1, 1, 1);
+    displayMaterial.disableLighting = true;
+    displayMaterial.backFaceCulling = false;
     display.material = displayMaterial;
-    const displayGlow = MeshBuilder.CreateBox("display-accent", { width: 0.34, height: 0.018, depth: 0.012 }, scene);
-    displayGlow.position.set(x, 2.38, 0.75);
-    displayGlow.material = accentMat;
-    instrumentScreens.push({ screen: display, accent: displayGlow, texture: displayTexture });
-  }
-  for (const x of [2.75, 4.05]) {
-    const seatBase = MeshBuilder.CreateBox("pilot-seat-base", { width: 0.72, height: 0.18, depth: 0.72 }, scene);
-    seatBase.position.set(x, 1.92, 3.0);
-    seatBase.material = trimMat;
-    const seatBack = MeshBuilder.CreateBox("pilot-seat-back", { width: 0.68, height: 1.05, depth: 0.2 }, scene);
-    seatBack.position.set(x, 2.45, 3.3);
-    seatBack.material = seatMatCockpit;
-    const headrest = MeshBuilder.CreateBox("pilot-headrest", { width: 0.42, height: 0.28, depth: 0.22 }, scene);
-    headrest.position.set(x, 3.08, 3.3);
-    headrest.material = seatMatCockpit;
-  }
-  const pedestal = MeshBuilder.CreateBox("center-pedestal", { width: 0.62, height: 0.38, depth: 1.55 }, scene);
-  pedestal.position.set(3.4, 2.08, 2.05);
-  pedestal.material = panelMat;
-  for (const x of [3.22, 3.52]) {
-    const throttle = MeshBuilder.CreateBox("throttle-lever", { width: 0.07, height: 0.34, depth: 0.09 }, scene);
-    throttle.position.set(x, 2.43, 1.85);
-    throttle.material = yellowMat;
-  }
-  const overhead = MeshBuilder.CreateBox("overhead-panel", { width: 2.3, height: 0.16, depth: 0.85 }, scene);
-  overhead.position.set(3.4, 3.55, 2.0);
-  overhead.material = panelMat;
-  const cockpitSwitches: Array<{ mesh: ReturnType<typeof MeshBuilder.CreateBox | typeof MeshBuilder.CreateCylinder>; label: string; enabled: boolean }> = [];
-  const overheadLabels = ["BATTERY", "AVIONICS", "CABIN", "NAV", "BEACON", "LANDING", "APU"];
-  let overheadIndex = 0;
-  for (let x = 2.55; x <= 4.25; x += 0.28) {
-    const switchTile = MeshBuilder.CreateBox("overhead-switch-tile", { width: 0.13, height: 0.06, depth: 0.13 }, scene);
-    switchTile.position.set(x, 3.43, 1.95);
-    switchTile.material = trimMat;
-    cockpitSwitches.push({ mesh: switchTile, label: overheadLabels[overheadIndex++] || "SYSTEM", enabled: false });
-  }
-  const sideConsoleLeft = MeshBuilder.CreateBox("left-side-console", { width: 0.28, height: 0.38, depth: 1.8 }, scene);
-  sideConsoleLeft.position.set(2.15, 2.02, 2.25);
-  sideConsoleLeft.material = panelMat;
-  const sideConsoleRight = sideConsoleLeft.clone("right-side-console");
-  if (sideConsoleRight) sideConsoleRight.position.x = 4.65;
-  const cockpitShell = MeshBuilder.CreateBox("cockpit-interior-shell", { width: 3.0, height: 1.95, depth: 3.35 }, scene);
-  cockpitShell.position.set(3.4, 2.65, 2.35);
-  cockpitShell.material = panelMat;
-  cockpitShell.isVisible = false;
+    instrumentScreens.push({ screen: display, texture });
+  };
 
+  void SceneLoader.ImportMeshAsync(
+    "",
+    A320_MODEL_BASE,
+    "cockpit-airliner.glb",
+    scene
+  ).then((loaded) => {
+    const root = new TransformNode("a320-cockpit-root", scene);
+    for (const mesh of loaded.meshes) {
+      if (!mesh.parent) mesh.parent = root;
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+    }
+    root.position.set(cockpitTarget.x - A320_EYE.x, cockpitTarget.y - A320_EYE.y, cockpitTarget.z - A320_EYE.z);
+    cockpitModelRoot = root;
+    cockpitThrustLevers = loaded.meshes.filter((mesh): mesh is Mesh => mesh instanceof Mesh && (mesh.name === "thrust-left" || mesh.name === "thrust-right"));
+    for (const hotspot of A320_HOTSPOTS) {
+      const hit = MeshBuilder.CreateSphere("a320-hit-" + hotspot.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), {
+        diameter: hotspot.radius * 2.4,
+        segments: 8
+      }, scene);
+      hit.position.set(...hotspot.point);
+      hit.parent = root;
+      hit.isPickable = true;
+      const hitMaterial = new StandardMaterial("a320-hit-material-" + hotspot.label, scene);
+      hitMaterial.alpha = 0.001;
+      hitMaterial.disableDepthWrite = true;
+      hit.material = hitMaterial;
+      cockpitSwitches.push({ mesh: hit, label: hotspot.label, enabled: false });
+    }
+    addA320Screen("captain-pfd", [-0.634, 0.426, 1.748], [-0.449, 0.426, 1.748], [-0.634, 0.269, 1.794]);
+    addA320Screen("captain-nd", [-0.436, 0.426, 1.748], [-0.261, 0.426, 1.748], [-0.436, 0.269, 1.794]);
+    addA320Screen("engine-warning", [-0.079, 0.431, 1.747], [0.109, 0.431, 1.747], [-0.079, 0.269, 1.794]);
+    addA320Screen("system-display", [-0.082, 0.245, 1.801], [0.112, 0.245, 1.801], [-0.082, 0.133, 1.833]);
+  }).catch((error) => {
+    cockpitModelFailed = true;
+    const status = document.querySelector<HTMLElement>("#cockpit-system-status");
+    if (status) status.textContent = "A320 cockpit model unavailable · check network connection";
+    console.warn("A320 cockpit model failed to load", error);
+  });
 
-  // Framing, pilot controls and small cabin details for a richer interior view.
-  const frameMat = material("cockpit-window-frame", new Color3(0.16, 0.22, 0.28), 0.5);
-  const windshieldGlass = material("cockpit-inner-glass", new Color3(0.035, 0.13, 0.18), 0.22);
-  const windowPanel = MeshBuilder.CreateBox("forward-windshield-inner", { width: 1.95, height: 0.72, depth: 0.045 }, scene);
-  windowPanel.position.set(3.4, 3.0, 0.72);
-  windowPanel.material = windshieldGlass;
-  for (const x of [2.38, 3.4, 4.42]) {
-    const pillar = MeshBuilder.CreateBox("windshield-pillar", { width: 0.09, height: 0.86, depth: 0.12 }, scene);
-    pillar.position.set(x, 3.0, 0.68);
-    pillar.material = frameMat;
-  }
-  const windshieldTop = MeshBuilder.CreateBox("windshield-top-frame", { width: 2.12, height: 0.1, depth: 0.13 }, scene);
-  windshieldTop.position.set(3.4, 3.43, 0.7);
-  windshieldTop.material = frameMat;
-  const glareShield = MeshBuilder.CreateBox("instrument-glare-shield", { width: 2.72, height: 0.12, depth: 0.42 }, scene);
-  glareShield.position.set(3.4, 2.88, 0.94);
-  glareShield.material = panelMat;
-  for (const x of [2.75, 4.05]) {
-    const yokeStem = MeshBuilder.CreateCylinder("control-column", { height: 0.42, diameter: 0.07 }, scene);
-    yokeStem.position.set(x, 2.3, 1.58);
-    yokeStem.material = trimMat;
-    const yoke = MeshBuilder.CreateTorus("control-yoke", { diameter: 0.46, thickness: 0.065, tessellation: 18 }, scene);
-    yoke.rotation.x = Math.PI / 2;
-    yoke.position.set(x, 2.52, 1.48);
-    yoke.material = trimMat;
-    const yokeGrip = MeshBuilder.CreateBox("yoke-grip", { width: 0.5, height: 0.07, depth: 0.1 }, scene);
-    yokeGrip.position.set(x, 2.52, 1.48);
-    yokeGrip.material = frameMat;
-    const pedalBase = MeshBuilder.CreateBox("rudder-pedal-base", { width: 0.48, height: 0.08, depth: 0.48 }, scene);
-    pedalBase.position.set(x, 1.88, 0.95);
-    pedalBase.material = trimMat;
-    const pedalFace = MeshBuilder.CreateBox("rudder-pedal-face", { width: 0.34, height: 0.28, depth: 0.08 }, scene);
-    pedalFace.position.set(x, 2.02, 0.78);
-    pedalFace.material = panelMat;
-  }
-  const panelLabels = ["DISPLAY", "MAP", "COMMS", "CHECK", "MASTER"];
-  for (const [index, x] of [2.48, 2.92, 3.36, 3.8, 4.24].entries()) {
-    const button = MeshBuilder.CreateCylinder("panel-button", { height: 0.055, diameter: 0.1, tessellation: 10 }, scene);
-    button.position.set(x, 2.35, 0.76);
-    button.material = x === 3.36 ? yellowMat : trimMat;
-    cockpitSwitches.push({ mesh: button, label: panelLabels[index], enabled: false });
-  }
-  const centerDisplay = MeshBuilder.CreateBox("pedestal-display", { width: 0.42, height: 0.22, depth: 0.035 }, scene);
-  centerDisplay.position.set(3.4, 2.31, 1.35);
-  centerDisplay.material = screenMat;
-  const cabinDivider = MeshBuilder.CreateBox("cockpit-cabin-divider", { width: 2.8, height: 1.7, depth: 0.12 }, scene);
-  cabinDivider.position.set(3.4, 2.65, 4.0);
-  cabinDivider.material = frameMat;
-  const cabinDoor = MeshBuilder.CreateBox("cockpit-divider-door", { width: 0.72, height: 1.48, depth: 0.05 }, scene);
-  cabinDoor.position.set(3.4, 2.55, 3.91);
-  cabinDoor.material = panelMat;
   // Passenger cabin blockout: lightweight seats, aisle, sidewalls and overhead bins.
   const cabinFloor = MeshBuilder.CreateBox("passenger-cabin-floor", { width: 2.15, height: 0.12, depth: 9.8 }, scene);
   cabinFloor.position.set(3.4, 2.05, 9.0);
@@ -1266,8 +1244,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
     updateFlightProgress();
     const isOn = (label: string) => cockpitSwitches.find(item => item.label === label)?.enabled === true;
     const powered = isOn("MASTER") && isOn("BATTERY");
-    const screensOn = powered && isOn("AVIONICS") && isOn("DISPLAY");
-    instrumentScreens.forEach(({ screen, accent, texture }, index) => {
+    const screensOn = powered && isOn("AVIONICS");
+    instrumentScreens.forEach(({ screen, texture }, index) => {
       const ctx = texture.getContext();
       ctx.clearRect(0, 0, 512, 384);
       ctx.fillStyle = "#06131c";
@@ -1318,11 +1296,7 @@ export function mountPrototype(startWithCinematic = false): () => void {
       texture.update();
       const screenMaterial = screen.material as StandardMaterial;
       screenMaterial.emissiveColor = screensOn ? new Color3(0.015, 0.32, 0.42) : new Color3(0, 0, 0);
-      const accentMaterial = ((accent.material || accentMat) as StandardMaterial).clone("screen-accent-state-" + (screensOn ? "on" : "off")) as StandardMaterial | null;
-      if (accentMaterial) {
-        accentMaterial.emissiveColor = screensOn ? new Color3(0.05, 0.65, 0.78) : new Color3(0, 0, 0);
-        accent.material = accentMaterial;
-      }
+
     });
     const status = document.querySelector<HTMLElement>("#cockpit-system-status");
     const active = cockpitSwitches.filter(item => item.enabled).map(item => item.label);
@@ -1348,6 +1322,10 @@ export function mountPrototype(startWithCinematic = false): () => void {
     if (!changed) return;
     changed.emissiveColor = control.enabled ? new Color3(0.08, 0.62, 0.72) : new Color3(0.015, 0.025, 0.035);
     control.mesh.material = changed;
+    if (control.label === "PARK BRAKE") {
+      const state = document.querySelector<HTMLElement>("#cockpit-system-status");
+      if (state) state.textContent = control.enabled ? "PARKING BRAKE · SET" : "PARKING BRAKE · RELEASED";
+    }
     refreshCockpitSystems();
     flightStatus(control.label + (control.enabled ? " enabled" : " disabled"));
   };
