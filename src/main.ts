@@ -1,14 +1,13 @@
 import "./style.css";
 import { renderMultiplayer, mountMultiplayer } from "./multiplayer";
 
-type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "prototype" | "flightlog" | "profile";
+type Section = "overview" | "flight" | "hangar" | "academy" | "multiplayer" | "cinematic" | "prototype" | "flightlog" | "profile";
 const sections: { id: Section; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "⌂" },
   { id: "flight", label: "Flight planner", icon: "↗" },
   { id: "hangar", label: "Hangar", icon: "✈" },
   { id: "academy", label: "Academy", icon: "◎" },
   { id: "multiplayer", label: "Multiplayer", icon: "⌘" },
-  { id: "prototype", label: "3D lab", icon: "◈" },
   { id: "flightlog", label: "Flight log", icon: "▤" },
 ];
 
@@ -38,7 +37,7 @@ app.innerHTML = `
   <section class="start-screen" id="start-screen">
     <div class="start-top"><div class="start-brand"><span class="brand-mark">IF</span><span><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></div><span class="start-version">EARLY ACCESS · SIMULATION</span></div>
     <div class="start-content"><div class="start-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE INDONESIAN SKIES AWAIT</div><h1>YOUR WORLD.<br><span>YOUR FLIGHT.</span></h1><p>Jelajahi langit Indonesia. Terbang sendiri atau bergabung dengan pilot dan ATC lain dalam dunia multiplayer.</p>
-      <div class="start-actions"><button class="start-play" data-start-section="prototype" data-start-cinematic="true"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
+      <div class="start-actions"><button class="start-play" data-start-section="flight"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
       <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button><button id="install-app-button" type="button" hidden>INSTALL APP</button></div>
     </div><div class="start-scene" aria-hidden="true"><div class="start-horizon"></div><div class="start-sun"></div><div class="start-cloud cloud-one"></div><div class="start-cloud cloud-two"></div><div class="start-runway"></div><div class="start-plane">✈</div><div class="start-coordinate">INDONESIA REGION<br>06°07' S · 106°39' E</div></div></div>
     <div class="start-footer"><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></div>
@@ -50,7 +49,7 @@ app.innerHTML = `
       <nav class="side-nav" aria-label="Main navigation">
         ${sections.map(item => `<button class="nav-item ${item.id === "overview" ? "active" : ""}" data-section="${item.id}"><span class="nav-icon">${item.icon}</span><span>${item.label}</span></button>`).join("")}
       </nav>
-      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.2.0 · 3D PROTOTYPE</span></div>
+      <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">FLIGHT DECK · EARLY ACCESS</span></div>
     </aside>
     <main class="main-content">
       <header class="topbar"><div class="breadcrumb"><button class="menu-return" id="menu-return" type="button">← MENU</button><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" data-section="profile" aria-label="Pilot profile">P</button></div></header>
@@ -139,9 +138,9 @@ function prototype() {
   try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
   const aircraftNames: Record<string,string> = {A320:"Airbus A320 family",B737:"Boeing 737 family",A330:"Airbus A330 family",B777:"Boeing 777 family"};
   const selectedAircraft = aircraftNames[profile.activeAircraft || "A320"] || "Airbus A320 family";
-  return `<section class="page-intro"><div class="eyebrow">RENDERING ENGINE TEST · ${selectedAircraft.toUpperCase()}</div><h1>3D <span>prototype.</span></h1><p>Selected aircraft: ${selectedAircraft}. Visual 3D saat ini masih menggunakan model prototype generik.</p></section>
-    <section class="prototype-layout"><article class="panel prototype-panel"><div class="panel-heading"><div><div class="eyebrow">REAL-TIME SCENE</div><h2>Indonesia Flight Simulator · Test scene</h2></div><span class="status-label">EXPERIMENTAL</span></div><div class="camera-toolbar"><button class="camera-button selected" data-camera="orbit">Orbit 360°</button><button class="camera-button" data-camera="front">Front</button><button class="camera-button" data-camera="side">Side</button><button class="camera-button" data-camera="top">Top</button><button class="camera-button" data-camera="cockpit">Cockpit</button><button class="camera-button" data-camera="cabin">Cabin</button><button class="camera-button" data-camera="terminal">Terminal</button></div><div class="camera-toolbar cabin-controls"><button class="camera-button selected" data-cabin-action="lights">Lights: On</button><button class="camera-button selected" data-cabin-action="passengers">Passengers: On</button><button class="camera-button" data-cabin-action="boarding">Start boarding</button><button class="camera-button" data-cabin-action="terminal-walk">Walk to check-in</button><button class="camera-button" data-cabin-action="apron-activity">Start apron activity</button><button class="camera-button" data-cabin-action="reset-apron">Reset apron</button><button class="camera-button" data-cabin-action="baggage">Start baggage loading</button><button class="camera-button" data-cabin-action="reset-baggage">Reset baggage</button><button class="camera-button" data-cabin-action="ground-services">Start ground services</button><button class="camera-button" data-cabin-action="reset-ground-services">Reset ground services</button><button class="camera-button" data-cabin-action="stairs-boarding">Start stairs boarding</button><button class="camera-button" data-cabin-action="reset-stairs-boarding">Reset stairs boarding</button><button class="camera-button" data-cabin-action="jetbridge">Start jet bridge boarding</button><button class="camera-button" data-cabin-action="reset-jetbridge">Reset jet bridge</button><button class="camera-button" data-cabin-action="deboarding">Start deboarding</button><button class="camera-button" data-cabin-action="reset-deboarding">Reset deboarding</button><button class="camera-button" data-cabin-action="render-performance">Performance</button><button class="camera-button" data-cabin-action="flight-start">Start free flight</button><button class="camera-button" data-cabin-action="flight-reset">Reset flight</button><button class="camera-button" data-cabin-action="land-flight" disabled>Complete landing</button><button class="camera-button selected" data-cabin-action="render-balanced">Balanced</button><button class="camera-button" data-cabin-action="render-quality">Quality</button><button class="camera-button" data-cabin-action="door">Door: Closed</button></div><section class="panel cockpit-checklist"><div class="checklist-heading"><div><div class="eyebrow">GAME PRE-FLIGHT</div><h3>Aircraft inspection</h3></div><span id="checklist-progress">0 / 5</span></div><p>Checklist simulasi sederhana. Tandai semua pemeriksaan untuk membuka tombol Start flight.</p><div class="checklist-items"><label><input type="checkbox" data-check-item="power"> Power system status</label><label><input type="checkbox" data-check-item="display"> Cockpit display status</label><label><input type="checkbox" data-check-item="cabin"> Cabin ready status</label><label><input type="checkbox" data-check-item="doors"> Door status</label><label><input type="checkbox" data-check-item="controls"> Control response status</label></div><div class="checklist-footer"><span id="checklist-status">Inspection pending</span><button class="camera-button" id="checklist-reset" type="button">Reset checklist</button></div></section><div id="sim-canvas-wrap" class="sim-canvas-wrap"><canvas id="sim-canvas" aria-label="Interactive 3D prototype scene"></canvas><div class="scene-hud"><span>REAL WORLD ENVIRONMENT · JAKARTA REGION</span><span id="scene-fps">FPS: --</span></div><div class="scene-hud live-world-hud"><span id="world-clock">LOCAL TIME · --:--:-- WIB</span><span id="world-weather">WEATHER · CONNECTING</span><span id="world-temperature">--°C</span><span id="world-wind">WIND · --</span><span id="world-wind-direction">DIR · --</span><span id="world-cloud-cover">CLOUD · --</span><span id="world-visibility">VISIBILITY · --</span></div><div class="scene-hud terminal-flow-hud"><span id="terminal-flow-status">Terminal flow idle · simulation only</span></div><div class="scene-hud failure-alert" id="failure-alert" hidden><strong id="failure-alert-title">SYSTEM ALERT</strong><span id="failure-alert-detail">Simulated system event</span><button class="camera-button" data-cabin-action="resolve-failure" type="button">Resolve event</button></div><div class="scene-hud cockpit-system-hud"><span id="cockpit-system-status">ALL COCKPIT SWITCHES OFF</span></div><div class="flight-progress-hud"><div class="flight-progress-top"><span>FLIGHT PROGRESS</span><strong id="flight-progress-percent">0%</strong></div><div class="flight-progress-track"><i id="flight-progress-fill"></i></div><div class="flight-progress-details"><span id="flight-progress-waypoint">PHASE · EN ROUTE</span><span id="flight-progress-destination">TO · JAKARTA</span><span id="flight-progress-speed">SIM SPEED · 0</span><span id="flight-time-status">TIME · 0m 00s / EST. 23m 45s</span><span id="flight-remaining-status">REMAINING · --</span><span id="flight-turbulence-status">AIR · SMOOTH</span></div><div class="flight-result-banner" id="flight-result-banner" hidden><strong>FLIGHT COMPLETED</strong><span id="flight-result-destination">Destination reached</span><span id="flight-result-duration">Simulated time · 0m 0s</span><span id="flight-result-saved">Saved on this device · 0 flights in log</span></div></div><div class="flight-touch-controls"><div class="analog-group"><span>THROTTLE</span><div class="analog-pad throttle-pad" id="throttle-pad"><div class="analog-track"></div><div class="analog-thumb" id="throttle-thumb"></div></div><small>LOW · HIGH</small></div><div class="analog-group maneuver-group"><span>MANEUVER</span><div class="analog-pad maneuver-pad" id="maneuver-pad"><div class="analog-track horizontal"></div><div class="analog-thumb" id="maneuver-thumb"></div></div><small>LEFT · RIGHT</small></div></div></div><p class="form-hint">Geser untuk memutar kamera · Cubit atau scroll untuk zoom. Scene ini hanya menguji rendering, bukan prosedur penerbangan.</p></article>
-    <aside class="panel prototype-info"><div class="eyebrow">TEST OBJECTIVES</div><h2>Device evaluation</h2><ul class="service-list"><li><span>WebGL rendering</span><b>ACTIVE</b></li><li><span>Camera interaction</span><b>ACTIVE</b></li><li><span>Basic lighting</span><b>ACTIVE</b></li><li><span>Mobile performance</span><b>MEASURE</b></li></ul><div class="preview-note">Engine belum dikunci. Hasil uji di Android akan dibandingkan sebelum keputusan final.</div></aside></section>`;
+  return `<section class="page-intro"><div class="eyebrow">FLIGHT SIMULATOR · ${selectedAircraft.toUpperCase()}</div><h1>Flight <span>deck.</span></h1><p>${selectedAircraft} · Interactive flight session</p></section>
+    <section class="prototype-layout"><article class="panel prototype-panel"><div class="panel-heading"><div><div class="eyebrow">LIVE FLIGHT</div><h2>Flight deck · ${selectedAircraft}</h2></div><span class="status-label">SIMULATION</span></div><div class="camera-toolbar"><button class="camera-button selected" data-camera="orbit">Orbit 360°</button><button class="camera-button" data-camera="front">Front</button><button class="camera-button" data-camera="side">Side</button><button class="camera-button" data-camera="top">Top</button><button class="camera-button" data-camera="cockpit">Cockpit</button><button class="camera-button" data-camera="cabin">Cabin</button><button class="camera-button" data-camera="terminal">Terminal</button></div><div class="camera-toolbar cabin-controls"><button class="camera-button selected" data-cabin-action="lights">Lights: On</button><button class="camera-button selected" data-cabin-action="passengers">Passengers: On</button><button class="camera-button" data-cabin-action="boarding">Start boarding</button><button class="camera-button" data-cabin-action="terminal-walk">Walk to check-in</button><button class="camera-button" data-cabin-action="apron-activity">Start apron activity</button><button class="camera-button" data-cabin-action="reset-apron">Reset apron</button><button class="camera-button" data-cabin-action="baggage">Start baggage loading</button><button class="camera-button" data-cabin-action="reset-baggage">Reset baggage</button><button class="camera-button" data-cabin-action="ground-services">Start ground services</button><button class="camera-button" data-cabin-action="reset-ground-services">Reset ground services</button><button class="camera-button" data-cabin-action="stairs-boarding">Start stairs boarding</button><button class="camera-button" data-cabin-action="reset-stairs-boarding">Reset stairs boarding</button><button class="camera-button" data-cabin-action="jetbridge">Start jet bridge boarding</button><button class="camera-button" data-cabin-action="reset-jetbridge">Reset jet bridge</button><button class="camera-button" data-cabin-action="deboarding">Start deboarding</button><button class="camera-button" data-cabin-action="reset-deboarding">Reset deboarding</button><button class="camera-button" data-cabin-action="render-performance">Performance</button><button class="camera-button" data-cabin-action="flight-start">Start free flight</button><button class="camera-button" data-cabin-action="flight-reset">Reset flight</button><button class="camera-button" data-cabin-action="land-flight" disabled>Complete landing</button><button class="camera-button selected" data-cabin-action="render-balanced">Balanced</button><button class="camera-button" data-cabin-action="render-quality">Quality</button><button class="camera-button" data-cabin-action="door">Door: Closed</button></div><section class="panel cockpit-checklist"><div class="checklist-heading"><div><div class="eyebrow">GAME PRE-FLIGHT</div><h3>Aircraft inspection</h3></div><span id="checklist-progress">0 / 5</span></div><p>Checklist simulasi sederhana. Tandai semua pemeriksaan untuk membuka tombol Start flight.</p><div class="checklist-items"><label><input type="checkbox" data-check-item="power"> Power system status</label><label><input type="checkbox" data-check-item="display"> Cockpit display status</label><label><input type="checkbox" data-check-item="cabin"> Cabin ready status</label><label><input type="checkbox" data-check-item="doors"> Door status</label><label><input type="checkbox" data-check-item="controls"> Control response status</label></div><div class="checklist-footer"><span id="checklist-status">Inspection pending</span><button class="camera-button" id="checklist-reset" type="button">Reset checklist</button></div></section><div id="sim-canvas-wrap" class="sim-canvas-wrap"><canvas id="sim-canvas" aria-label="Interactive aircraft cockpit and flight scene"></canvas><div class="scene-hud"><span>REAL WORLD ENVIRONMENT · JAKARTA REGION</span><span id="scene-fps">FPS: --</span></div><div class="scene-hud live-world-hud"><span id="world-clock">LOCAL TIME · --:--:-- WIB</span><span id="world-weather">WEATHER · CONNECTING</span><span id="world-temperature">--°C</span><span id="world-wind">WIND · --</span><span id="world-wind-direction">DIR · --</span><span id="world-cloud-cover">CLOUD · --</span><span id="world-visibility">VISIBILITY · --</span></div><div class="scene-hud terminal-flow-hud"><span id="terminal-flow-status">Terminal flow idle · simulation only</span></div><div class="scene-hud failure-alert" id="failure-alert" hidden><strong id="failure-alert-title">SYSTEM ALERT</strong><span id="failure-alert-detail">Simulated system event</span><button class="camera-button" data-cabin-action="resolve-failure" type="button">Resolve event</button></div><div class="scene-hud cockpit-system-hud"><span id="cockpit-system-status">ALL COCKPIT SWITCHES OFF</span></div><div class="flight-progress-hud"><div class="flight-progress-top"><span>FLIGHT PROGRESS</span><strong id="flight-progress-percent">0%</strong></div><div class="flight-progress-track"><i id="flight-progress-fill"></i></div><div class="flight-progress-details"><span id="flight-progress-waypoint">PHASE · EN ROUTE</span><span id="flight-progress-destination">TO · JAKARTA</span><span id="flight-progress-speed">SIM SPEED · 0</span><span id="flight-time-status">TIME · 0m 00s / EST. 23m 45s</span><span id="flight-remaining-status">REMAINING · --</span><span id="flight-turbulence-status">AIR · SMOOTH</span></div><div class="flight-result-banner" id="flight-result-banner" hidden><strong>FLIGHT COMPLETED</strong><span id="flight-result-destination">Destination reached</span><span id="flight-result-duration">Simulated time · 0m 0s</span><span id="flight-result-saved">Saved on this device · 0 flights in log</span></div></div><div class="flight-touch-controls"><div class="analog-group"><span>THROTTLE</span><div class="analog-pad throttle-pad" id="throttle-pad"><div class="analog-track"></div><div class="analog-thumb" id="throttle-thumb"></div></div><small>LOW · HIGH</small></div><div class="analog-group maneuver-group"><span>MANEUVER</span><div class="analog-pad maneuver-pad" id="maneuver-pad"><div class="analog-track horizontal"></div><div class="analog-thumb" id="maneuver-thumb"></div></div><small>LEFT · RIGHT</small></div></div></div><p class="form-hint">Geser untuk memutar kamera · Cubit atau scroll untuk zoom. Drag untuk melihat cockpit · Cubit untuk zoom.</p></article>
+  </section>`;
 }
 
 
@@ -215,14 +214,15 @@ function pilotProfile() {
 
 
 
-const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer:renderMultiplayer, prototype, flightlog, profile:pilotProfile};
+const renderers: Record<Section, () => string> = {overview, flight:flightPlanner, hangar, academy, multiplayer:renderMultiplayer, cinematic:() => `<section class="cinematic-route" aria-label="Flight cinematic"></section>`, prototype, flightlog, profile:pilotProfile};
 let stopPrototype: (() => void) | undefined;
 function setSection(section: Section, startFlight = false) {
-  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "prototype" ? "3D LAB" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
+  const title = section === "overview" ? "OVERVIEW" : section === "flight" ? "FLIGHT PLANNER" : section === "hangar" ? "AIRCRAFT HANGAR" : section === "academy" ? "AVIATION ACADEMY" : section === "cinematic" ? "FLIGHT CINEMATIC" : section === "prototype" ? "FLIGHT DECK" : section === "flightlog" ? "FLIGHT LOG" : section === "profile" ? "PILOT PROFILE" : "MULTIPLAYER";
   const current = document.querySelector<HTMLElement>("#current-section");
   if (current) current.textContent = title;
   stopPrototype?.();
   stopPrototype = undefined;
+  document.querySelector<HTMLElement>("#app-shell")?.classList.toggle("game-active", section === "prototype" || section === "cinematic");
   page!.innerHTML = renderers[section]();
   if (section === "academy") {
     let role: "pilot" | "atc" = "pilot"; let step = 0; let micChecked = false;
@@ -241,13 +241,13 @@ function setSection(section: Section, startFlight = false) {
     document.querySelector<HTMLElement>("#academy-answers")?.addEventListener("click", event => { const target = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-answer]"); if (!target || !result) return; if (target.dataset.answer !== "0") { result.textContent = "Belum tepat. Beri giliran bicara kepada pemain lain."; return; } if (!micChecked) { result.textContent = "Jawaban benar. Tes mikrofon wajib dilakukan sebelum lulus."; return; } let cert: Record<string, unknown> = {}; try { cert = JSON.parse(localStorage.getItem("ifs-academy-cert-v1") || "{}"); } catch { cert = {}; } cert[role] = true; localStorage.setItem("ifs-academy-cert-v1", JSON.stringify(cert)); result.textContent = "LULUS! Sertifikat latihan " + (role === "pilot" ? "Pilot" : "ATC") + " tersimpan di perangkat ini."; document.querySelectorAll<HTMLButtonElement>("#academy-answers button").forEach(button => button.disabled = true); });
   }
   if (section === "multiplayer") mountMultiplayer();
+  if (section === "cinematic") {
+    playFlightCinematic(() => setSection("prototype"));
+  }
   if (section === "prototype") {
-    import("./prototype").then(module => {
-      if (document.querySelector("#sim-canvas")) {
-        stopPrototype = module.mountPrototype(startFlight);
-        if (startFlight) window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]')?.click(), 8200);
-      }
-    });
+    document.querySelector<HTMLElement>("#app-shell")?.classList.add("game-active");
+    import("./prototype").then(module => { if(document.querySelector("#sim-canvas")) stopPrototype=module.mountPrototype(startFlight); });
+    document.querySelector<HTMLButtonElement>("#game-exit-button")?.addEventListener("click",()=>setSection("flight"));
   }
   document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.section === section));
   document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
@@ -395,105 +395,23 @@ function setSection(section: Section, startFlight = false) {
     }));
   }
   if (section === "flight") {
-    const departure = document.querySelector<HTMLSelectElement>("#departure");
-    const arrival = document.querySelector<HTMLSelectElement>("#arrival");
-    const routeDurationMinutes: Record<string, number> = {
-      "WIII-WARR": 95, "WIII-WADD": 120, "WIII-WIMM": 140, "WIII-WALL": 155,
-      "WARR-WADD": 60, "WARR-WIMM": 145, "WARR-WALL": 110,
-      "WADD-WIMM": 165, "WADD-WALL": 95, "WIMM-WALL": 250
-    };
-    const getGameDurationLabel = (fromCode: string, toCode: string) => {
-      const direct = fromCode + "-" + toCode;
-      const reverse = toCode + "-" + fromCode;
-      const realMinutes = routeDurationMinutes[direct] || routeDurationMinutes[reverse] || 100;
-      const gameSeconds = Math.round(realMinutes * 60 / 4);
-      const minutes = Math.floor(gameSeconds / 60);
-      const seconds = gameSeconds % 60;
-      return minutes + "m " + String(seconds).padStart(2, "0") + "s";
-    };
-    const updateRoute = () => {
-      if (!departure || !arrival) return;
-      const duration = document.querySelector<HTMLElement>("#briefing-duration");
-      if (duration) duration.textContent = getGameDurationLabel(departure.value, arrival.value);
-      const from = departure.options[departure.selectedIndex];
-      const to = arrival.options[arrival.selectedIndex];
-      document.querySelector("#from-code")!.textContent = departure.value;
-      document.querySelector("#from-name")!.textContent = from.text.split(" · ")[0] + " · " + from.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      document.querySelector("#to-code")!.textContent = arrival.value;
-      const briefingFrom = document.querySelector<HTMLElement>("#briefing-from-code");
-      const briefingTo = document.querySelector<HTMLElement>("#briefing-to-code");
-      if (briefingFrom) briefingFrom.textContent = departure.value;
-      if (briefingTo) briefingTo.textContent = arrival.value;
-      document.querySelector("#to-name")!.textContent = to.text.split(" · ")[0] + " · " + to.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      const getAirportTitle = (option: HTMLOptionElement) => option.text.split(" · ").slice(1).join(" · ").replace(/ \(.*\)/, "");
-      const fromPhoto = document.querySelector<HTMLImageElement>("#departure-photo");
-      const toPhoto = document.querySelector<HTMLImageElement>("#arrival-photo");
-      if (fromPhoto) {
-        const photoUrl = airportPhotoMap[departure.value];
-        if (photoUrl) { fromPhoto.src = photoUrl; fromPhoto.parentElement?.classList.remove("no-photo"); fromPhoto.alt = "Bandara " + getAirportTitle(from); }
-        else { fromPhoto.removeAttribute("src"); fromPhoto.parentElement?.classList.add("no-photo"); fromPhoto.alt = "Foto bandara belum tersedia"; }
-      }
-      if (toPhoto) {
-        const photoUrl = airportPhotoMap[arrival.value];
-        if (photoUrl) { toPhoto.src = photoUrl; toPhoto.parentElement?.classList.remove("no-photo"); toPhoto.alt = "Bandara " + getAirportTitle(to); }
-        else { toPhoto.removeAttribute("src"); toPhoto.parentElement?.classList.add("no-photo"); toPhoto.alt = "Foto bandara belum tersedia"; }
-      }
-      const setPhotoText = (selector: string, value: string) => { const el = document.querySelector<HTMLElement>(selector); if (el) el.textContent = value; };
-      setPhotoText("#departure-photo-name", getAirportTitle(from));
-      setPhotoText("#arrival-photo-name", getAirportTitle(to));
-      setPhotoText("#departure-photo-code", departure.value + " · " + from.text.split(" · ")[0].toUpperCase());
-      setPhotoText("#arrival-photo-code", arrival.value + " · " + to.text.split(" · ")[0].toUpperCase());
-    };
-    departure?.addEventListener("change", updateRoute);
-    arrival?.addEventListener("change", updateRoute);
-    const aircraftSelect = document.querySelector<HTMLSelectElement>("#aircraft");
-    aircraftSelect?.addEventListener("change", () => {
-      const id = aircraftSelect.value;
-      const photo = document.querySelector<HTMLImageElement>("#planner-aircraft-photo");
-      const name = document.querySelector<HTMLElement>("#planner-aircraft-name");
-      if (photo) { photo.src = aircraftPhotoMap[id] || ""; photo.alt = aircraftNameById[id] || "Aircraft"; }
-      if (name) name.textContent = aircraftNameById[id] || "Aircraft";
-    });
-    updateRoute();
-    document.querySelector("#flight-form")?.addEventListener("submit", event => {
-      event.preventDefault();
-      const status = document.querySelector<HTMLElement>("#draft-status");
-      if (departure?.value === arrival?.value) {
-        if (status) status.textContent = "Departure dan arrival harus berbeda.";
-        return;
-      }
-      const aircraft = document.querySelector<HTMLSelectElement>("#aircraft");
-      const aircraftCatalog: Record<string,string> = {A320:"Airbus A320 family",B737:"Boeing 737 family",A330:"Airbus A330 family",B777:"Boeing 777 family"};
-      const aircraftId = aircraft?.value || "A320";
-      const aircraftName = aircraftCatalog[aircraftId] || "Aircraft";
-      let profile: Record<string, unknown> = {};
-      try { profile = JSON.parse(localStorage.getItem("ifs-pilot-profile-v1") || "{}"); } catch { profile = {}; }
-      const owned = Array.isArray(profile.ownedAircraft) ? profile.ownedAircraft : ["A320"];
-      if (!owned.includes(aircraftId)) {
-        if (status) status.textContent = "Pesawat ini belum dimiliki. Pilih pesawat dari Hangar.";
-        return;
-      }
-      profile.activeAircraft = aircraftId;
-      profile.flightSetup = {departure: departure?.value || "WIII", arrival: arrival?.value || "WARR", aircraftId};
-      localStorage.setItem("ifs-pilot-profile-v1", JSON.stringify(profile));
-      const weather = ["Clear", "Cloudy", "Light rain"][Math.floor(Math.random() * 3)];
-      const time = ["Day", "Sunset", "Night"][Math.floor(Math.random() * 3)];
-      const setText = (id: string, value: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = value; };
-      setText("#briefing-aircraft", aircraftName.toUpperCase());
-      setText("#briefing-weather", weather);
-      setText("#briefing-time", time);
-      setText("#briefing-distance", "Direct route");
-      setText("#briefing-duration", getGameDurationLabel(departure?.value || "WIII", arrival?.value || "WARR"));
-      if (status) status.textContent = "Flight briefing ready: " + departure?.value + " → " + arrival?.value + ". Game scenario only.";
-      const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
-      if (startButton) startButton.disabled = false;
-    });
+    const departure=document.querySelector<HTMLSelectElement>("#departure");
+    const arrival=document.querySelector<HTMLSelectElement>("#arrival");
+    const aircraft=document.querySelector<HTMLSelectElement>("#aircraft");
+    if(!departure||!arrival||!aircraft)return;
+    const picker=document.createElement("div");picker.className="picker-backdrop";picker.id="selection-picker";
+    picker.innerHTML='<section class="picker-sheet"><div class="picker-handle"></div><div class="picker-head"><div><div class="eyebrow" id="picker-eyebrow">SELECT</div><h2 id="picker-title">Choose</h2></div><button type="button" id="close-picker">✕</button></div><div class="picker-grid" id="picker-options"></div></section>';document.body.appendChild(picker);
+    let kind:"departure"|"arrival"|"aircraft"="departure";
+    const open=(next:"departure"|"arrival"|"aircraft")=>{kind=next;const title=document.querySelector<HTMLElement>("#picker-title");if(title)title.textContent=next==="aircraft"?"Choose aircraft":next==="departure"?"Departure airport":"Arrival airport";const source=next==="aircraft"?aircraft:next==="departure"?departure:arrival;const options=document.querySelector<HTMLElement>("#picker-options");if(options)options.innerHTML=Array.from(source.options).map(o=>{const image=next==="aircraft"?aircraftPhotoMap[o.value]:airportPhotoMap[o.value];return '<button type="button" class="selection-card" data-choice="'+o.value+'">'+(image?'<img src="'+image+'" alt="">':'<span class="selection-placeholder">AIRPORT PHOTO COMING SOON</span>')+'<span class="selection-card-copy"><strong>'+o.text+'</strong><small>'+o.value+'</small></span></button>'}).join("");picker.classList.add("is-open")};
+    const close=()=>picker.classList.remove("is-open");
+    const trigger=(select:HTMLSelectElement,label:"departure"|"arrival"|"aircraft")=>{select.classList.add("native-picker-hidden");const button=document.createElement("button");button.type="button";button.className="picker-trigger";button.innerHTML='<span>'+label.toUpperCase()+'</span><strong>'+select.options[select.selectedIndex].text+'</strong><b>CHANGE ↗</b>';select.insertAdjacentElement("afterend",button);button.addEventListener("click",()=>open(label));return button};
+    const fromButton=trigger(departure,"departure"),toButton=trigger(arrival,"arrival"),planeButton=trigger(aircraft,"aircraft");
+    picker.querySelector("#close-picker")?.addEventListener("click",close);picker.addEventListener("click",e=>{if(e.target===picker)close()});
+    picker.querySelector("#picker-options")?.addEventListener("click",e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-choice]");if(!button)return;const select=kind==="departure"?departure:kind==="arrival"?arrival:aircraft;select.value=button.dataset.choice||select.value;select.dispatchEvent(new Event("change",{bubbles:true}));const target=kind==="departure"?fromButton:kind==="arrival"?toButton:planeButton;target.querySelector("strong")!.textContent=select.options[select.selectedIndex].text;close()});
+    const start=document.querySelector<HTMLButtonElement>("#start-briefed-flight");if(start){start.disabled=false;start.textContent="START FLIGHT ✈"}
+    start?.addEventListener("click",()=>{if(departure.value===arrival.value){const status=document.querySelector<HTMLElement>("#draft-status");if(status)status.textContent="Bandara awal dan tujuan harus berbeda.";return;}let profile:Record<string,any>={};try{profile=JSON.parse(localStorage.getItem("ifs-pilot-profile-v1")||"{}")}catch{}profile.activeAircraft=aircraft.value;profile.flightSetup={departure:departure.value,arrival:arrival.value,aircraftId:aircraft.value};localStorage.setItem("ifs-pilot-profile-v1",JSON.stringify(profile));setSection("cinematic")});
   }
-  document.querySelector<HTMLButtonElement>("#start-briefed-flight")?.addEventListener("click", () => {
-    const startButton = document.querySelector<HTMLButtonElement>("#start-briefed-flight");
-    if (startButton?.disabled) return;
-    setSection("prototype", true);
-  });
+
 }
 
 function playFlightCinematic(onComplete: () => void) {
@@ -504,7 +422,7 @@ function playFlightCinematic(onComplete: () => void) {
   overlay.setAttribute("aria-label", "Airport cinematic");
   overlay.innerHTML = "<div class='cinema-frame'><div class='cinema-sky'></div><div class='cinema-terminal'><div class='terminal-glass'></div><div class='terminal-roof'></div><div class='terminal-lights'></div></div><div class='cinema-apron'></div><div class='cinema-plane'><span class='cinema-wing'></span><span class='cinema-fuselage'></span><span class='cinema-tail'></span></div><div class='cinema-people people-a'><i></i><i></i><i></i><i></i></div><div class='cinema-people people-b'><i></i><i></i><i></i></div><div class='cinema-service-vehicle'><span></span></div><div class='cinema-copy'><small>INDONESIA FLIGHT SIMULATOR · FLIGHT PREPARATION</small><strong id='cinema-caption'>AIRPORT IN MOTION</strong><span id='cinema-subcaption'>Aktivitas terminal dan area apron</span></div><div class='cinema-progress'><i></i></div><button class='cinema-skip' type='button'>SKIP CINEMATIC ↗</button><div class='cinema-timecode'>FLIGHT SEQUENCE · 01</div></div>";
   document.body.appendChild(overlay);
-  const captions = [["AIRPORT IN MOTION","Aktivitas terminal dan area apron"],["GROUND OPERATIONS","Kru dan kendaraan layanan bersiap"],["AIRCRAFT READY","Pesawat virtual memasuki sequence"],["ENTERING FLIGHT DECK","Beralih ke tampilan cockpit"]];
+  const captions = [["TERMINAL ACTIVITY","Passengers and airport staff move through the terminal"],["BOARDING ANNOUNCEMENT","Passengers begin making their way to the gate"],["CABIN CREW READY","Cabin crew prepare for passenger boarding"],["AIRCRAFT EXTERIOR","Final exterior view before entering the flight deck"]];
   let finished = false;
   let step = 0;
   const finish = () => {
@@ -523,12 +441,12 @@ function playFlightCinematic(onComplete: () => void) {
     if (caption) caption.textContent = captions[step][0];
     if (subcaption) subcaption.textContent = captions[step][1];
     overlay.querySelector(".cinema-frame")?.setAttribute("data-scene", String(step + 1));
-  }, 2400);
-  const timeout = window.setTimeout(finish, 10500);
+  }, 3750);
+  const timeout = window.setTimeout(finish, 15000);
   overlay.querySelector<HTMLButtonElement>(".cinema-skip")?.addEventListener("click", finish);
 }
 
-setSection("overview");
+setSection("flight");
 const startScreen = document.querySelector<HTMLElement>("#start-screen");
 const appShell = document.querySelector<HTMLElement>("#app-shell");
 document.querySelectorAll<HTMLButtonElement>("[data-start-section]").forEach(button => {

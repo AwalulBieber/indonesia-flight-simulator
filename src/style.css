@@ -284,3 +284,48 @@
 .photo-choice-image.no-photo{display:grid;place-items:center;background:linear-gradient(135deg,#10283a,#1a394b)}
 .photo-choice-image.no-photo:before{content:"FOTO BANDARA\A BELUM TERSEDIA";white-space:pre;text-align:center;color:#9eb4c7;font-size:9px;line-height:1.8;letter-spacing:1.2px}
 .photo-choice-image.no-photo img{display:none}
+
+.nav-item[data-section="overview"],.nav-item[data-section="prototype"]{display:none!important}.prototype-info,.prototype-panel>.panel-heading,.prototype-panel>.camera-toolbar,.prototype-panel>.cockpit-checklist,.prototype-panel>.form-hint{display:none!important}.prototype-layout{display:block!important}.prototype-panel{padding:0!important;border:0!important;background:transparent!important}.native-picker-hidden{display:none!important}.picker-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,5,12,.76);display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}.picker-backdrop.is-open{opacity:1;visibility:visible}.picker-sheet{width:min(100%,760px);max-height:82dvh;overflow:auto;background:#101b29;border:1px solid #29394a;border-bottom:0;border-radius:20px 20px 0 0;padding:10px 16px calc(22px + env(safe-area-inset-bottom));transform:translateY(35px);transition:transform .24s}.picker-backdrop.is-open .picker-sheet{transform:translateY(0)}.picker-handle{width:42px;height:4px;border-radius:8px;background:#627486;margin:4px auto 18px}.picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.picker-head h2{font-size:21px;margin:5px 0}.picker-head button{background:#1b2b3c;color:#fff;border:1px solid #33485b;border-radius:50%;width:38px;height:38px}.picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.selection-card{display:block;text-align:left;overflow:hidden;padding:0;border:1px solid #2b3c4e;border-radius:10px;background:#0b1420;color:#f2f7fb;min-width:0}.selection-card img,.selection-placeholder{width:100%;height:100px;object-fit:cover;display:grid;place-items:center;background:#172b3e;color:#91a6b8;font-size:9px}.selection-card-copy{display:grid;gap:5px;padding:10px}.selection-card-copy strong{font-size:11px;line-height:1.35}.selection-card-copy small{font-size:9px;color:var(--cyan);letter-spacing:1px}.picker-trigger{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0 16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0c1521;color:#eef6fc}.picker-trigger span{font-size:9px;letter-spacing:1px;color:var(--cyan);min-width:72px}.picker-trigger strong{font-size:12px;flex:1}.picker-trigger b{font-size:9px;color:var(--cyan);white-space:nowrap}.game-exit-button{position:fixed;z-index:100;top:calc(12px + env(safe-area-inset-top));right:12px;background:#111d2a;border:1px solid #506274;color:#fff;border-radius:8px;padding:10px 14px;font-size:10px;letter-spacing:1px}
+
+/* Actual player gameplay view: no lab, test dashboard or app navigation */
+#app-shell.game-active{display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;background:#050b12!important;z-index:500!important}
+#app-shell.game-active .sidebar,#app-shell.game-active .topbar,#app-shell.game-active>main>footer{display:none!important}
+#app-shell.game-active .main-content{display:block!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#app-shell.game-active #page-content{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#app-shell.game-active .page-intro,#app-shell.game-active .prototype-info,#app-shell.game-active .prototype-panel>.panel-heading,#app-shell.game-active .prototype-panel>.camera-toolbar,#app-shell.game-active .prototype-panel>.cockpit-checklist,#app-shell.game-active .prototype-panel>.form-hint{display:none!important}
+#app-shell.game-active .prototype-layout,#app-shell.game-active .prototype-panel{display:block!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#app-shell.game-active #sim-canvas-wrap{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+#app-shell.game-active #sim-canvas{display:block!important;width:100%!important;height:100%!important;touch-action:none!important}
+#app-shell.game-active .scene-hud,#app-shell.game-active .flight-progress-hud,#app-shell.game-active .flight-touch-controls{z-index:20!important}
+#app-shell.game-active .scene-hud:first-of-type{top:calc(10px + env(safe-area-inset-top))!important;left:12px!important}
+#app-shell.game-active .flight-touch-controls{bottom:calc(12px + env(safe-area-inset-bottom))!important}
+#app-shell.game-active .flight-progress-hud{bottom:calc(96px + env(safe-area-inset-bottom))!important}
+
+
+/* Approved flight-start sequence: dedicated full-screen cinematic, 15 seconds. */
+.flight-cinematic{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100dvh!important;min-height:100vh!important;overflow:hidden!important;background:#08131d!important}
+.flight-cinematic .cinema-frame{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.flight-cinematic .cinema-progress i{animation-duration:15s!important}
+.flight-cinematic .cinema-skip{z-index:20}
+#app-shell.game-active .sidebar,#app-shell.game-active .topbar,#app-shell.game-active .main-content>footer{display:none!important}
+#app-shell.game-active{display:block!important;min-height:100dvh!important}
+#app-shell.game-active .main-content{display:block!important;width:100%!important;max-width:none!important;min-height:100dvh!important;margin:0!important;padding:0!important}
+#app-shell.game-active #page-content{min-height:100dvh!important}
+@media(prefers-reduced-motion:reduce){.flight-cinematic .cinema-progress i{animation-duration:15s!important}}
+
+
+/* Player-facing gameplay: keep the prototype/dev workspace out of the flight view. */
+#app-shell.game-active .prototype-layout{display:block!important;margin:0!important}
+#app-shell.game-active .prototype-panel{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;min-height:0!important}
+#app-shell.game-active .prototype-panel>.panel-heading,
+#app-shell.game-active .prototype-panel>.camera-toolbar,
+#app-shell.game-active .prototype-panel>.cockpit-checklist,
+#app-shell.game-active .prototype-info,
+#app-shell.game-active .prototype-panel>.form-hint{display:none!important}
+#app-shell.game-active .sim-canvas-wrap{height:100dvh!important;min-height:100vh!important;margin:0!important;border:0!important;border-radius:0!important}
+#app-shell.game-active .sim-canvas-wrap canvas{width:100%!important;height:100%!important}
+#app-shell.game-active .scene-hud:not(.live-world-hud):not(.cockpit-system-hud):not(.failure-alert){display:none!important}
+#app-shell.game-active .live-world-hud{top:12px!important;left:14px!important;right:14px!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:10px!important;max-width:calc(100% - 28px)!important;padding:7px 10px!important;border:1px solid #ffffff20!important;border-radius:7px!important;background:#07111bc9!important;backdrop-filter:blur(8px)}
+#app-shell.game-active .cockpit-system-hud{top:auto!important;left:14px!important;right:14px!important;bottom:12px!important;max-width:none!important;padding:7px 10px!important;border:1px solid #ffffff20!important;border-radius:7px!important;background:#07111bc9!important}
+#app-shell.game-active .flight-touch-controls{z-index:5}
+@media(max-width:700px){#app-shell.game-active .live-world-hud{font-size:6px!important;gap:6px!important;padding:6px 7px!important}}
