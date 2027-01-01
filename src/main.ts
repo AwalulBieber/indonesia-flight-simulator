@@ -124,7 +124,7 @@ function pilotProfile() {
   const rankProgress = nextRank ? Math.min(100, Math.max(0, ((xp - currentRank.xp) / (nextRank.xp - currentRank.xp)) * 100)) : 100;
   const airlines = ["Garuda Indonesia","Citilink","Batik Air","Lion Air","Super Air Jet"];
   const selectedAirline = airlines.includes(String(profile.airline || "")) ? String(profile.airline) : "";
-  const airlineOptions = airlines.map(airline => `<option value="${airline}" ${airline === selectedAirline ? "selected" : ""}>${airline}</option>`).join("");
+  const airlineOptions = `<option value="" disabled ${selectedAirline ? "" : "selected"}>Choose an airline</option>` + airlines.map(airline => `<option value="${airline}" ${airline === selectedAirline ? "selected" : ""}>${airline}</option>`).join("");
   const recent = entries.slice(0, 3).map(entry => `<div class="profile-flight-row"><strong>${entry.destination || "Unknown destination"}</strong><span>${entry.airport || "—"} · ${Math.floor(Math.max(0, entry.durationSeconds || 0) / 60)}m</span></div>`).join("") || '<div class="flight-log-empty"><strong>Belum ada penerbangan</strong><span>Riwayat akan muncul setelah landing selesai.</span></div>';
   const completed = Math.max(entries.length, Math.floor(profile.completedFlights || 0));
   const destinations = new Set(entries.map(entry => entry.airport || entry.destination).filter(Boolean)).size;
