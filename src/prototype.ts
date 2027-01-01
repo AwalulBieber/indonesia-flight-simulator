@@ -1018,6 +1018,8 @@ export function mountPrototype(): () => void {
         flightActive = false;
         flightThrottle = 0;
         flightSteering = 0;
+        routeWaypoint = 0;
+        distanceToNextWaypoint = 0;
         flightOffset.set(0, 0, 0);
         flightVisualParts.forEach((mesh, index) => { mesh.position.copyFrom(flightOriginalPositions[index]); mesh.rotation.z = 0; });
         const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
