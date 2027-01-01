@@ -192,3 +192,29 @@
  .start-sun{width:75px;height:75px}
  .start-coordinate{right:5%;bottom:12px;font-size:6px}
 }
+
+
+/* Real aircraft photography for the landing screen */
+.start-screen{
+  background-image:
+    linear-gradient(90deg,rgba(3,9,16,.94) 0%,rgba(3,9,16,.82) 28%,rgba(3,9,16,.34) 58%,rgba(3,9,16,.12) 100%),
+    linear-gradient(0deg,rgba(3,9,16,.52),transparent 42%),
+    url("https://images.pexels.com/photos/8242843/pexels-photo-8242843.jpeg?auto=compress&cs=tinysrgb&w=2000");
+  background-size:cover;
+  background-position:center 56%;
+  background-repeat:no-repeat;
+}
+.start-screen:before{opacity:0!important}
+.start-scene{display:none!important}
+.start-copy{width:min(510px,48%);text-shadow:0 2px 18px #0009}
+.start-copy h1,.start-copy>p{ text-shadow:0 2px 18px #000b }
+@media(max-width:760px){
+  .start-screen{
+    background-image:
+      linear-gradient(90deg,rgba(3,9,16,.91),rgba(3,9,16,.62)),
+      linear-gradient(0deg,rgba(3,9,16,.46),transparent 50%),
+      url("https://images.pexels.com/photos/8242843/pexels-photo-8242843.jpeg?auto=compress&cs=tinysrgb&w=1200");
+    background-position:58% center;
+  }
+  .start-copy{width:100%}
+}
