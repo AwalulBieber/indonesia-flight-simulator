@@ -20,7 +20,7 @@ app.innerHTML = `
   <section class="start-screen" id="start-screen">
     <div class="start-top"><div class="start-brand"><span class="brand-mark">IF</span><span><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></div><span class="start-version">EARLY ACCESS · SIMULATION</span></div>
     <div class="start-content"><div class="start-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE INDONESIAN SKIES AWAIT</div><h1>YOUR WORLD.<br><span>YOUR FLIGHT.</span></h1><p>Jelajahi langit Indonesia. Terbang sendiri atau bergabung dengan pilot dan ATC lain dalam dunia multiplayer.</p>
-      <div class="start-actions"><button class="start-play" data-start-section="flight"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
+      <div class="start-actions"><button class="start-play" data-start-section="prototype" data-start-cinematic="true"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
       <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button></div>
     </div><div class="start-scene" aria-hidden="true"><div class="start-horizon"></div><div class="start-sun"></div><div class="start-cloud cloud-one"></div><div class="start-cloud cloud-two"></div><div class="start-runway"></div><div class="start-plane">✈</div><div class="start-coordinate">INDONESIA REGION<br>06°07' S · 106°39' E</div></div></div>
     <div class="start-footer"><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></div>
@@ -488,7 +488,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-start-section]").forEach(but
     if (!target) return;
     startScreen?.classList.add("start-screen-hidden");
     if (appShell) appShell.hidden = false;
-    setSection(target);
+    setSection(target, button.dataset.startCinematic === "true");
   });
 });
 document.querySelector<HTMLButtonElement>("#menu-return")?.addEventListener("click", () => {
