@@ -136,6 +136,18 @@ export function mountPrototype(): () => void {
   airportLightMat.emissiveColor = new Color3(0.52, 0.72, 1.0);
   const cityLightMeshes: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
   const airportLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const distantCityLightMeshes: ReturnType<typeof MeshBuilder.CreateSphere>[] = [];
+  const distantCityLightMat = material("distant-city-lights", new Color3(0.95, 0.62, 0.25), 0.2);
+  distantCityLightMat.emissiveColor = new Color3(0.8, 0.38, 0.08);
+  for (let i = 0; i < 48; i++) {
+    const angle = i * 2.399963;
+    const radius = 34 + (i % 4) * 4;
+    const light = MeshBuilder.CreateSphere("distant-city-light", { diameter: 0.22 + (i % 3) * 0.07, segments: 5 }, scene);
+    light.position.set(Math.cos(angle) * radius, 0.16, Math.sin(angle) * radius);
+    light.material = distantCityLightMat;
+    light.isVisible = false;
+    distantCityLightMeshes.push(light);
+  }
   // Three lightweight 3D cloud bands; coverage and drift follow live local weather.
   const cloudBands = [
     { altitude: 18, size: 1.0, drift: 1.0, color: new Color3(0.76, 0.81, 0.85), nodes: [] as TransformNode[] },
@@ -1723,6 +1735,10 @@ export function mountPrototype(): () => void {
     for (const light of airportLightMeshes) {
       light.isVisible = cityLightsActive;
       light.visibility = nightLightBlend;
+    }
+    for (const light of distantCityLightMeshes) {
+      light.isVisible = cityLightsActive;
+      light.visibility = nightLightBlend * 0.82;
     }
     const visibleClusters = Math.round((cloudCoverage / 100) * 12);
     let cloudIndex = 0;
