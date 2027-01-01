@@ -1166,9 +1166,9 @@ export function mountPrototype(): () => void {
   let frameCount = 0;
   let lastUpdate = performance.now();
   engine.runRenderLoop(() => {
-    const now = performance.now();
-    const delta = Math.min(0.05, Math.max(0, (now - previousFlightFrame) / 1000));
-    previousFlightFrame = now;
+    const flightNow = performance.now();
+    const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
+    previousFlightFrame = flightNow;
     if (flightActive && flightThrottle > 0) {
       const forward = flightThrottle / 100 * 5.5 * delta;
       const lateral = flightSteering * forward * 0.55;
