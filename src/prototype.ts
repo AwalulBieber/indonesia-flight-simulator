@@ -1710,8 +1710,8 @@ export function mountPrototype(startWithCinematic = false): () => void {
       const index = elapsed < shots[1].at ? 0 : elapsed < shots[2].at ? 1 : 2;
       const next = shots[index];
       const prev = index === 0 ? initial : shots[index - 1];
-      const segmentStart = index === 0 ? 0 : prev.at;
-      const segmentEnd = index === 0 ? 2200 : next.at;
+      const segmentStart = index === 0 ? 0 : next.at;
+      const segmentEnd = index === 2 ? 7900 : shots[index + 1].at;
       const progress = Math.max(0, Math.min(1, (elapsed - segmentStart) / Math.max(1, segmentEnd - segmentStart)));
       const eased = progress * progress * (3 - 2 * progress);
       camera.alpha = prev.alpha + (next.alpha - prev.alpha) * eased;
