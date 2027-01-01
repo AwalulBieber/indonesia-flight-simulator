@@ -709,6 +709,21 @@ export function mountPrototype(): () => void {
   let flightLanded = false;
   let flightElapsedSeconds = 0;
   let savedFlightCount = 0;
+  const gameFailureTypes = [
+    { title: "DISPLAY GLITCH", detail: "Simulated cockpit display interruption." },
+    { title: "CABIN SYSTEM ALERT", detail: "Simulated cabin comfort system alert." },
+    { title: "AUX POWER FAULT", detail: "Simulated auxiliary system warning." }
+  ];
+  let activeGameFailure: {title:string;detail:string} | null = null;
+  let nextGameFailureAt = 38 + Math.random() * 24;
+  const updateGameFailureAlert = () => {
+    const alert = document.querySelector<HTMLElement>("#failure-alert");
+    const title = document.querySelector<HTMLElement>("#failure-alert-title");
+    const detail = document.querySelector<HTMLElement>("#failure-alert-detail");
+    if (alert) alert.hidden = !activeGameFailure;
+    if (title) title.textContent = activeGameFailure?.title || "SYSTEM ALERT";
+    if (detail) detail.textContent = activeGameFailure?.detail || "No active event";
+  };
   const routeLength = 45;
   const updateFlightProgress = () => {
     const percent = Math.min(100, Math.round((routeDistance / routeLength) * 100));
@@ -1056,6 +1071,14 @@ export function mountPrototype(): () => void {
         button.textContent = "Reset baggage";
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
         if (flowStatus) flowStatus.textContent = "Baggage loading reset · simulation only";
+      } else if (action === "resolve-failure") {
+        if (activeGameFailure) {
+          const resolvedTitle = activeGameFailure.title;
+          activeGameFailure = null;
+          nextGameFailureAt = flightElapsedSeconds + 32 + Math.random() * 28;
+          updateGameFailureAlert();
+          flightStatus(resolvedTitle + " resolved · game event");
+        }
       } else if (action === "flight-start") {
         if (inspectionChecks.some(item => !item.checked)) {
           flightStatus("Complete the game inspection checklist first");
@@ -1125,6 +1148,9 @@ export function mountPrototype(): () => void {
         routeDistance = 0;
         flightElapsedSeconds = 0;
         savedFlightCount = 0;
+        activeGameFailure = null;
+        nextGameFailureAt = 38 + Math.random() * 24;
+        updateGameFailureAlert();
         flightLanded = false;
         updateFlightProgress();
         flightOffset.set(0, 0, 0);
@@ -1401,7 +1427,14 @@ export function mountPrototype(): () => void {
     const flightNow = performance.now();
     const delta = Math.min(0.05, Math.max(0, (flightNow - previousFlightFrame) / 1000));
     previousFlightFrame = flightNow;
-    if (flightActive) flightElapsedSeconds += delta;
+    if (flightActive) {
+      flightElapsedSeconds += delta;
+      if (!activeGameFailure && flightElapsedSeconds >= nextGameFailureAt) {
+        activeGameFailure = gameFailureTypes[Math.floor(Math.random() * gameFailureTypes.length)];
+        updateGameFailureAlert();
+        flightStatus(activeGameFailure.title + " · game event");
+      }
+    }
     if (flightActive && flightThrottle > 0) {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
       updateFlightProgress();
