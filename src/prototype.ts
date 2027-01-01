@@ -698,6 +698,13 @@ export function mountPrototype(): () => void {
   let flightThrottle = 0;
   let flightSteering = 0;
   let simulatedHeading = 180;
+  const simDestinations = [
+    { code: "WIII", name: "JAKARTA", bearing: 285 },
+    { code: "WADD", name: "BALI", bearing: 115 },
+    { code: "WARR", name: "SURABAYA", bearing: 95 },
+    { code: "WAAA", name: "MAKASSAR", bearing: 65 }
+  ];
+  let selectedDestination = 0;
   let flightVertical = 0;
   let previousFlightFrame = performance.now();
   const flightStatus = (message: string) => {
@@ -775,7 +782,10 @@ export function mountPrototype(): () => void {
           ctx.setLineDash([]);
           ctx.save(); ctx.translate(cx, cy); ctx.rotate((heading - 180) * Math.PI / 180);
           ctx.fillStyle = "#f4fbff"; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 13); ctx.lineTo(0, 7); ctx.lineTo(-12, 13); ctx.closePath(); ctx.fill(); ctx.restore();
-          ctx.fillStyle = "#42d9ed"; ctx.font = "16px Arial"; ctx.fillText("SIM ROUTE", 22, 365);
+          const destination = simDestinations[selectedDestination];
+          ctx.fillStyle = "#42d9ed"; ctx.font = "bold 18px Arial"; ctx.fillText(destination.code + " · " + destination.name, 22, 365);
+          ctx.fillStyle = "#a9c6d0"; ctx.font = "14px Arial"; ctx.fillText("TAP DISPLAY TO CHANGE DESTINATION", 22, 345);
+          ctx.fillStyle = "#f7c96a"; ctx.beginPath(); ctx.arc(cx + Math.cos((destination.bearing - heading) * Math.PI / 180) * 76, cy - Math.sin((destination.bearing - heading) * Math.PI / 180) * 76, 7, 0, Math.PI * 2); ctx.fill();
         } else {
           ctx.fillText(flightThrottle > 0 ? "RUN" : "IDLE", 24, 145);
           ctx.font = "20px Arial"; ctx.fillText("ENGINE", 26, 178);
@@ -798,6 +808,12 @@ export function mountPrototype(): () => void {
   const cockpitTapHandler = (event: PointerEvent) => {
     const picked = scene.pick(scene.pointerX, scene.pointerY);
     const mesh = picked?.hit ? picked.pickedMesh : null;
+    if (mesh === instrumentScreens[1]?.screen) {
+      selectedDestination = (selectedDestination + 1) % simDestinations.length;
+      refreshCockpitSystems();
+      flightStatus("Destination set to " + simDestinations[selectedDestination].name);
+      return;
+    }
     const control = cockpitSwitches.find(item => item.mesh === mesh);
     if (!control) return;
     control.enabled = !control.enabled;
