@@ -17,7 +17,15 @@ if (!app) throw new Error("App root #app was not found.");
 
 app.innerHTML = `
   <div class="orientation-notice" role="status"><div class="rotate-icon">▱</div><strong>Putar perangkatmu</strong><span>Indonesia Flight Simulator dirancang untuk dimainkan dalam posisi landscape.</span></div>
-  <div class="app-shell">
+  <section class="start-screen" id="start-screen">
+    <div class="start-top"><div class="start-brand"><span class="brand-mark">IF</span><span><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></div><span class="start-version">EARLY ACCESS · SIMULATION</span></div>
+    <div class="start-content"><div class="start-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE INDONESIAN SKIES AWAIT</div><h1>YOUR WORLD.<br><span>YOUR FLIGHT.</span></h1><p>Jelajahi langit Indonesia. Terbang sendiri atau bergabung dengan pilot dan ATC lain dalam dunia multiplayer.</p>
+      <div class="start-actions"><button class="start-play" data-start-section="flight"><span>▶</span> PLAY</button><button class="start-secondary" data-start-section="multiplayer">⌘ MULTIPLAYER</button></div>
+      <div class="start-links"><button data-start-section="academy">ACADEMY</button><button data-start-section="hangar">HANGAR</button><button data-start-section="flightlog">FLIGHT LOG</button><button data-start-section="profile">PROFILE</button></div>
+    </div><div class="start-scene" aria-hidden="true"><div class="start-horizon"></div><div class="start-sun"></div><div class="start-cloud cloud-one"></div><div class="start-cloud cloud-two"></div><div class="start-runway"></div><div class="start-plane">✈</div><div class="start-coordinate">INDONESIA REGION<br>06°07' S · 106°39' E</div></div></div>
+    <div class="start-footer"><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></div>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="#" data-section="overview" aria-label="Indonesia Flight Simulator home"><span class="brand-mark">IF</span><span class="brand-copy"><strong>INDONESIA</strong><small>FLIGHT SIMULATOR</small></span></a>
       <div class="nav-label">FLIGHT DECK</div>
@@ -27,7 +35,7 @@ app.innerHTML = `
       <div class="sidebar-bottom"><div class="connection"><span class="status-dot amber"></span><span>Offline preview</span></div><span class="build-tag">BUILD 0.2.0 · 3D PROTOTYPE</span></div>
     </aside>
     <main class="main-content">
-      <header class="topbar"><div class="breadcrumb"><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" data-section="profile" aria-label="Pilot profile">P</button></div></header>
+      <header class="topbar"><div class="breadcrumb"><button class="menu-return" id="menu-return" type="button">← MENU</button><span>SIMULATOR</span><b>/</b><strong id="current-section">OVERVIEW</strong></div><div class="top-actions"><span class="region-pill"><span class="status-dot"></span> INDONESIA REGION</span><button class="profile-button" data-section="profile" aria-label="Pilot profile">P</button></div></header>
       <div id="page-content"></div>
       <footer><span>INDONESIA FLIGHT SIMULATOR</span><span>SIMULATION ONLY · NOT FOR REAL-WORLD NAVIGATION</span></footer>
     </main>
@@ -439,4 +447,20 @@ function setSection(section: Section, startFlight = false) {
   });
 }
 setSection("overview");
+const startScreen = document.querySelector<HTMLElement>("#start-screen");
+const appShell = document.querySelector<HTMLElement>("#app-shell");
+document.querySelectorAll<HTMLButtonElement>("[data-start-section]").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = button.dataset.startSection as Section;
+    if (!target) return;
+    startScreen?.classList.add("start-screen-hidden");
+    if (appShell) appShell.hidden = false;
+    setSection(target);
+  });
+});
+document.querySelector<HTMLButtonElement>("#menu-return")?.addEventListener("click", () => {
+  stopPrototype?.();
+  if (appShell) appShell.hidden = true;
+  startScreen?.classList.remove("start-screen-hidden");
+});
 document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.addEventListener("click", () => setSection(el.dataset.section as Section)));
