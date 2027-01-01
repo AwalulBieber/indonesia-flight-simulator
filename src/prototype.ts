@@ -764,6 +764,10 @@ export function mountPrototype(): () => void {
         groundServicesStartedAt = performance.now();
         groundServicesComplete = false;
         groundServiceRoots.forEach(root => root.setEnabled(true));
+        if (serviceTrafficRoots[1]) {
+          serviceTrafficRoots[1].position.set(20, 0, 3.8);
+          serviceTrafficRoots[1].setEnabled(true);
+        }
         button.textContent = "Ground services: Active";
         button.classList.add("selected");
         const flowStatus = document.querySelector<HTMLElement>("#terminal-flow-status");
@@ -776,6 +780,7 @@ export function mountPrototype(): () => void {
         fuelHoseMeshes.forEach(mesh => { mesh.scaling.y = 0.15; });
         cateringLiftPlatforms.forEach(platform => { platform.position.y = 1.2; });
         groundServiceRoots.forEach(root => root.setEnabled(false));
+        if (serviceTrafficRoots[1]) serviceTrafficRoots[1].setEnabled(false);
         const startButton = document.querySelector<HTMLButtonElement>('[data-cabin-action="ground-services"]');
         if (startButton) { startButton.textContent = "Start ground services"; startButton.classList.remove("selected"); }
         button.textContent = "Reset ground services";
@@ -821,7 +826,7 @@ export function mountPrototype(): () => void {
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
       terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" || (button.dataset.camera === "cabin" && jetBridgeStartedAt >= 0) || (button.dataset.camera === "terminal" && stairsBoardingStartedAt >= 0)));
       staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
-      serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
+      serviceTrafficRoots.forEach((root, index) => root.setEnabled(button.dataset.camera === "terminal" && (apronActivityStartedAt >= 0 || (index === 1 && groundServicesStartedAt >= 0))));
       groundServiceRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && groundServicesStartedAt >= 0));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
