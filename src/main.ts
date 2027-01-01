@@ -241,14 +241,7 @@ function setSection(section: Section, startFlight = false) {
     document.querySelector<HTMLElement>("#academy-answers")?.addEventListener("click", event => { const target = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-answer]"); if (!target || !result) return; if (target.dataset.answer !== "0") { result.textContent = "Belum tepat. Beri giliran bicara kepada pemain lain."; return; } if (!micChecked) { result.textContent = "Jawaban benar. Tes mikrofon wajib dilakukan sebelum lulus."; return; } let cert: Record<string, unknown> = {}; try { cert = JSON.parse(localStorage.getItem("ifs-academy-cert-v1") || "{}"); } catch { cert = {}; } cert[role] = true; localStorage.setItem("ifs-academy-cert-v1", JSON.stringify(cert)); result.textContent = "LULUS! Sertifikat latihan " + (role === "pilot" ? "Pilot" : "ATC") + " tersimpan di perangkat ini."; document.querySelectorAll<HTMLButtonElement>("#academy-answers button").forEach(button => button.disabled = true); });
   }
   if (section === "multiplayer") mountMultiplayer();
-  if (section === "prototype") {
-    import("./prototype").then(module => {
-      if (document.querySelector("#sim-canvas")) {
-        stopPrototype = module.mountPrototype(startFlight);
-        if (startFlight) window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]')?.click(), 8200);
-      }
-    });
-  }
+  if (section === "prototype") {\n    import("./prototype").then(module => { if(document.querySelector("#sim-canvas")) stopPrototype=module.mountPrototype(startFlight); });\n    document.querySelector<HTMLButtonElement>("#game-exit-button")?.addEventListener("click",()=>setSection("flight"));\n  }
   document.querySelectorAll<HTMLElement>(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.section === section));
   document.querySelectorAll<HTMLElement>("[data-section]").forEach(el => {
     if (!el.classList.contains("nav-item")) el.addEventListener("click", () => setSection(el.dataset.section as Section));
