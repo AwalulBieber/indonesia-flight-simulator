@@ -321,6 +321,19 @@ export function mountPrototype(): () => void {
       airportLightMeshes.push(lamp);
     }
   }
+  const runwayReflectionMat = material("runway-light-reflections", new Color3(0.58, 0.72, 0.88), 0.08);
+  runwayReflectionMat.emissiveColor = new Color3(0.18, 0.30, 0.48);
+  runwayReflectionMat.alpha = 0;
+  const runwayLightReflections: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  for (const x of [-6.65, 6.65]) {
+    for (let z = -31; z <= 31; z += 6) {
+      const reflection = MeshBuilder.CreateBox("runway-light-reflection", { width: 0.34, height: 0.008, depth: 1.5 }, scene);
+      reflection.position.set(x, 0.155, z);
+      reflection.material = runwayReflectionMat;
+      reflection.isVisible = false;
+      runwayLightReflections.push(reflection);
+    }
+  }
   for (const x of [-8, -4, 0, 4, 8]) {
     const apronLamp = MeshBuilder.CreateSphere("apron-guidance-light", { diameter: 0.24, segments: 6 }, scene);
     apronLamp.position.set(14 + x, 0.2, 17);
@@ -1778,6 +1791,9 @@ export function mountPrototype(): () => void {
     runwayMat.specularPower = 12 + runwayWetness * 68;
     puddleMat.alpha += (runwayWetness * 0.42 - puddleMat.alpha) * Math.min(1, delta * 0.9);
     runwayPuddles.forEach(puddle => { puddle.isVisible = runwayWetness > 0.08; });
+    const reflectionStrength = runwayWetness * Math.max(0, 1 - daylightBlend) * 0.72;
+    runwayReflectionMat.alpha += (reflectionStrength - runwayReflectionMat.alpha) * Math.min(1, delta * 1.4);
+    runwayLightReflections.forEach(reflection => { reflection.isVisible = reflectionStrength > 0.025; });
     const weatherFogDensity = weatherIsFoggy ? 0.035 : weatherIsStormy ? 0.016 : weatherIsWet ? 0.012 : cloudCoverage >= 80 ? 0.006 : cloudCoverage >= 50 ? 0.003 : 0;
     const horizonHazeDensity = 0.00065 + daylightBlend * 0.00035 + twilightBlend * 0.00055;
     const targetFogDensity = Math.max(weatherFogDensity, horizonHazeDensity);
