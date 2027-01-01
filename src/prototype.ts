@@ -708,6 +708,20 @@ export function mountPrototype(): () => void {
   let routeWaypoint = 0;
   let distanceToNextWaypoint = 0;
   const routeWaypoints = ["DEP", "WP-01", "WP-02", "ARR"];
+  const updateFlightProgress = () => {
+    const percent = Math.min(100, Math.round((routeWaypoint / 3) * 100));
+    const fill = document.querySelector<HTMLElement>("#flight-progress-fill");
+    const percentLabel = document.querySelector<HTMLElement>("#flight-progress-percent");
+    const waypointLabel = document.querySelector<HTMLElement>("#flight-progress-waypoint");
+    const destinationLabel = document.querySelector<HTMLElement>("#flight-progress-destination");
+    const speedLabel = document.querySelector<HTMLElement>("#flight-progress-speed");
+    if (fill) fill.style.width = percent + "%";
+    if (percentLabel) percentLabel.textContent = percent + "%";
+    if (waypointLabel) waypointLabel.textContent = routeWaypoint >= 3 ? "ROUTE · COMPLETE" : "NEXT · " + routeWaypoints[routeWaypoint];
+    if (destinationLabel) destinationLabel.textContent = "TO · " + simDestinations[selectedDestination].name;
+    if (speedLabel) speedLabel.textContent = "SIM SPEED · " + Math.round(flightThrottle * 320);
+  };
+
   let flightVertical = 0;
   let previousFlightFrame = performance.now();
   const flightStatus = (message: string) => {
@@ -745,7 +759,9 @@ export function mountPrototype(): () => void {
   bindAnalog(throttlePad, "throttle");
   bindAnalog(maneuverPad, "maneuver");
   updateAnalogVisuals();
+  updateFlightProgress();
   const refreshCockpitSystems = () => {
+    updateFlightProgress();
     const isOn = (label: string) => cockpitSwitches.find(item => item.label === label)?.enabled === true;
     const powered = isOn("MASTER") && isOn("BATTERY");
     const screensOn = powered && isOn("AVIONICS") && isOn("DISPLAY");
@@ -1020,6 +1036,7 @@ export function mountPrototype(): () => void {
         flightSteering = 0;
         routeWaypoint = 0;
         distanceToNextWaypoint = 0;
+        updateFlightProgress();
         flightOffset.set(0, 0, 0);
         flightVisualParts.forEach((mesh, index) => { mesh.position.copyFrom(flightOriginalPositions[index]); mesh.rotation.z = 0; });
         const start = document.querySelector<HTMLButtonElement>('[data-cabin-action="flight-start"]');
@@ -1296,6 +1313,7 @@ export function mountPrototype(): () => void {
     previousFlightFrame = flightNow;
     if (flightActive && flightThrottle > 0) {
       simulatedHeading = (simulatedHeading + flightSteering * 34 * delta + 360) % 360;
+      updateFlightProgress();
       const forward = flightThrottle * 5.5 * delta;
       if (routeWaypoint < 3) {
         distanceToNextWaypoint += forward;
