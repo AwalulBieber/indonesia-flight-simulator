@@ -62,3 +62,52 @@
 
 .live-world-hud{top:30px;left:12px;right:12px;display:flex;justify-content:flex-start;gap:14px;flex-wrap:wrap;padding:7px 9px;border:1px solid rgba(105,216,232,.2);border-radius:6px;background:rgba(5,13,22,.72);backdrop-filter:blur(7px);font-size:8px;letter-spacing:.8px;color:#d2edf4;z-index:3}
 @media(max-width:700px){.live-world-hud{top:29px;gap:6px 10px;font-size:7px;padding:6px}.scene-hud:not(.live-world-hud){top:10px}}
+
+
+/* Multiplayer room */
+#mp-lobby[hidden],#mp-active-room[hidden]{display:none!important}
+.mp-shell{display:grid;gap:13px;margin-top:18px}
+.mp-connection-panel{min-height:0;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.mp-connection-panel p{max-width:390px;margin:0}
+.mp-status-line{display:flex;align-items:center;gap:10px}
+.mp-status-line strong{font-size:14px}
+.mp-lobby{min-height:0}
+.mp-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.mp-form-grid label{display:grid;gap:7px;font-size:10px;color:#9aabbe}
+.mp-form-grid input,.mp-form-grid select,.mp-join-group input,.mp-chat-form input{height:40px;width:100%;min-width:0;padding:0 11px;border:1px solid #26384c;border-radius:6px;background:#0b1420;color:#e6f0fa;font:inherit;font-size:11px;outline:none}
+.mp-form-grid input:focus,.mp-form-grid select:focus,.mp-join-group input:focus,.mp-chat-form input:focus{border-color:#69d8e899}
+.mp-lobby-actions{display:flex;align-items:center;gap:12px;margin-top:17px;flex-wrap:wrap}
+.mp-join-group{display:flex;gap:7px;max-width:280px;flex:1}
+.mp-join-group input{text-transform:uppercase;letter-spacing:2px}
+.mp-room-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:13px}
+.mp-room-panel,.mp-chat-panel{min-height:0}
+.mp-room-panel h2{font-size:25px;letter-spacing:3px}
+.mp-room-stats{display:flex;gap:28px;padding:17px 0;border-bottom:1px solid var(--line)}
+.mp-room-stats div{display:grid;gap:4px}
+.mp-room-stats strong{font-size:18px}
+.mp-room-stats small{font-size:7px;letter-spacing:1px;color:#8294aa}
+.mp-subheading{display:flex;justify-content:space-between;align-items:center;margin:16px 0 9px;font-size:11px}
+.mp-subheading span{font-size:7px;letter-spacing:1px;color:#63d7a2}
+.mp-player-list{display:grid;gap:7px;max-height:220px;overflow:auto}
+.mp-player{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:7px;background:#0b1420}
+.mp-avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:8px;background:#173747;color:var(--cyan);font-size:11px;font-weight:700}
+.mp-player-copy{display:grid;gap:3px;min-width:0;flex:1}
+.mp-player-copy strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-player-copy small{font-size:8px;color:#8294aa}
+.mp-player-status{font-size:8px;color:#9fb3c6;white-space:nowrap}
+.mp-update-grid{margin-top:16px}
+.mp-update-grid label{font-size:9px}
+.mp-leave-button{margin-top:12px}
+.mp-chat-panel{display:flex;flex-direction:column}
+.mp-chat-messages{height:300px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin:15px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:#0b1420}
+.mp-message{max-width:90%;align-self:flex-start;padding:8px 10px;border:1px solid #26384c;border-radius:8px;background:#132233}
+.mp-message.mine{align-self:flex-end;border-color:#316574;background:#12313b}
+.mp-message>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mp-message strong{font-size:9px;color:#dceaf5}
+.mp-message small{font-size:7px;color:#8294aa}
+.mp-message p{font-size:10px;line-height:1.5;margin:5px 0 0;overflow-wrap:anywhere}
+.mp-chat-form{display:flex;gap:8px}
+.mp-chat-form button{flex:none}
+.mp-empty{padding:15px;text-align:center;font-size:9px;color:#71849a;line-height:1.6}
+.mp-footnote{font-size:9px;color:#71849a;line-height:1.6;margin:0}
+@media(max-width:700px){.mp-connection-panel{align-items:flex-start;flex-direction:column;gap:7px}.mp-form-grid{grid-template-columns:1fr}.mp-lobby-actions{align-items:stretch;flex-direction:column}.mp-join-group{max-width:none}.mp-room-layout{grid-template-columns:1fr}.mp-chat-messages{height:240px}.mp-player-status{font-size:7px}}
