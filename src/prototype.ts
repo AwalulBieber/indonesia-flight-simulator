@@ -1050,6 +1050,13 @@ export function mountPrototype(): () => void {
             const recent = log.slice(0, 10);
             localStorage.setItem(key, JSON.stringify(recent));
             savedFlightCount = recent.length;
+            const profileKey = "ifs-pilot-profile-v1";
+            const profile = JSON.parse(localStorage.getItem(profileKey) || "{}");
+            profile.xp = Math.max(0, Number(profile.xp) || 0) + 100;
+            profile.completedFlights = Math.max(0, Number(profile.completedFlights) || 0) + 1;
+            profile.totalSeconds = Math.max(0, Number(profile.totalSeconds) || 0) + Math.round(flightElapsedSeconds);
+            profile.updatedAt = new Date().toISOString();
+            localStorage.setItem(profileKey, JSON.stringify(profile));
           } catch { savedFlightCount = 0; }
           
           flightSteering = 0;
