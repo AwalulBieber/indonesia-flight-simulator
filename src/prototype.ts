@@ -1042,6 +1042,10 @@ export function mountPrototype(startWithCinematic = false): () => void {
     cabin: { alpha: Math.PI / 2, beta: Math.PI / 2.15, radius: 5.8, cockpit: true, cabin: true, target: new Vector3(3.4, 2.75, 9.2) },
     terminal: { alpha: -Math.PI / 2.7, beta: Math.PI / 2.65, radius: 25, target: new Vector3(28, 1.4, 9) }
   };
+  camera.alpha = presets.cockpit.alpha;
+  camera.beta = presets.cockpit.beta;
+  camera.radius = presets.cockpit.radius;
+  camera.setTarget(cockpitTarget);
   const flightVisualParts = scene.meshes.filter(mesh => /^(fuselage|nose-cone|main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|cockpit-windshield|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name));
   const flightOriginalPositions = flightVisualParts.map(mesh => mesh.position.clone());
   const flightOffset = Vector3.Zero();
