@@ -1,4 +1,5 @@
 import { ArcRotateCamera, Color3, DynamicTexture, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { onSharedAircraftState, sendSharedAircraftState, type SharedAircraftState } from "./multiplayer";
 
 export function mountPrototype(): () => void {
   const canvas = document.querySelector<HTMLCanvasElement>("#sim-canvas");
@@ -1048,6 +1049,56 @@ export function mountPrototype(): () => void {
   const flightVisualParts = scene.meshes.filter(mesh => /^(fuselage|nose-cone|main-wing|wing-center-accent|horizontal-tail|vertical-tail|turbofan-nacelle|engine-intake|cockpit-windshield|main-gear-strut|main-gear-wheel|nose-gear-strut|nose-wheel)$/.test(mesh.name));
   const flightOriginalPositions = flightVisualParts.map(mesh => mesh.position.clone());
   const flightOffset = Vector3.Zero();
+
+  // Remote aircraft are lightweight client-side representations of other room members.
+  const remoteAircraft = new Map<string, {
+    root: TransformNode;
+    target: Vector3;
+    heading: number;
+    targetHeading: number;
+    lastSeen: number;
+  }>();
+  const remoteBodyMat = material("remote-aircraft-body", new Color3(0.16, 0.76, 0.82), 0.42);
+  const remoteAccentMat = material("remote-aircraft-accent", new Color3(0.055, 0.30, 0.38), 0.5);
+  const makeRemoteAircraft = (state: SharedAircraftState) => {
+    const root = new TransformNode("remote-aircraft-" + state.playerId, scene);
+    const body = MeshBuilder.CreateCylinder("remote-fuselage-" + state.playerId, { height: 15, diameterTop: 0.55, diameterBottom: 1.08, tessellation: 12 }, scene);
+    body.rotation.x = Math.PI / 2; body.material = remoteBodyMat; body.parent = root;
+    const nose = MeshBuilder.CreateSphere("remote-nose-" + state.playerId, { diameter: 1.08, segments: 8 }, scene);
+    nose.scaling.z = 1.35; nose.position.z = -8.0; nose.material = remoteBodyMat; nose.parent = root;
+    const wings = MeshBuilder.CreateBox("remote-wings-" + state.playerId, { width: 13.5, height: 0.18, depth: 2.2 }, scene);
+    wings.position.z = 0.2; wings.position.y = -0.16; wings.material = remoteBodyMat; wings.parent = root;
+    const tail = MeshBuilder.CreateBox("remote-tail-" + state.playerId, { width: 5.2, height: 0.14, depth: 1.2 }, scene);
+    tail.position.set(0, 0.12, 6.0); tail.material = remoteBodyMat; tail.parent = root;
+    const fin = MeshBuilder.CreateBox("remote-fin-" + state.playerId, { width: 0.16, height: 1.8, depth: 1.5 }, scene);
+    fin.position.set(0, 0.9, 6.0); fin.material = remoteAccentMat; fin.parent = root;
+    root.position.set(state.x, state.y, state.z);
+    root.rotation.y = (state.heading - 180) * Math.PI / 180;
+    root.setEnabled(true);
+    return { root, target: new Vector3(state.x, state.y, state.z), heading: state.heading, targetHeading: state.heading, lastSeen: Date.now() };
+  };
+  const removeRemoteAircraft = (playerId: string) => {
+    const aircraft = remoteAircraft.get(playerId);
+    if (!aircraft) return;
+    aircraft.root.getChildMeshes().forEach(mesh => mesh.dispose());
+    aircraft.root.dispose();
+    remoteAircraft.delete(playerId);
+  };
+  const stopRemoteUpdates = onSharedAircraftState(state => {
+    if (state.airport !== departureCode) {
+      removeRemoteAircraft(state.playerId);
+      return;
+    }
+    let aircraft = remoteAircraft.get(state.playerId);
+    if (!aircraft) {
+      aircraft = makeRemoteAircraft(state);
+      remoteAircraft.set(state.playerId, aircraft);
+    }
+    aircraft.target.set(state.x, state.y, state.z);
+    aircraft.targetHeading = state.heading;
+    aircraft.lastSeen = Date.now();
+  });
+  let lastMultiplayerSend = 0;
   let flightActive = false;
   let flightThrottle = 0;
   let flightSteering = 0;
@@ -1986,6 +2037,29 @@ export function mountPrototype(): () => void {
       flightVisualParts.forEach(mesh => { mesh.position.addInPlace(movement); mesh.rotation.z = -flightSteering * 0.22; });
       camera.setTarget(target.add(flightOffset));
     }
+    const nowForMultiplayer = Date.now();
+    remoteAircraft.forEach((aircraft, id) => {
+      if (nowForMultiplayer - aircraft.lastSeen > 9000) {
+        removeRemoteAircraft(id);
+        return;
+      }
+      aircraft.root.position.x += (aircraft.target.x - aircraft.root.position.x) * Math.min(1, delta * 7);
+      aircraft.root.position.y += (aircraft.target.y - aircraft.root.position.y) * Math.min(1, delta * 7);
+      aircraft.root.position.z += (aircraft.target.z - aircraft.root.position.z) * Math.min(1, delta * 7);
+      const headingDelta = ((aircraft.targetHeading - aircraft.heading + 540) % 360) - 180;
+      aircraft.heading = (aircraft.heading + headingDelta * Math.min(1, delta * 7) + 360) % 360;
+      aircraft.root.rotation.y = (aircraft.heading - 180) * Math.PI / 180;
+    });
+    if (nowForMultiplayer - lastMultiplayerSend >= 350) {
+      lastMultiplayerSend = nowForMultiplayer;
+      sendSharedAircraftState({
+        x: 3.4 + flightOffset.x,
+        y: 2.45 + flightOffset.y,
+        z: 8 + flightOffset.z,
+        heading: simulatedHeading,
+        airborne: flightActive
+      });
+    }
     if (flightActive) refreshCockpitSystems();
     scene.render();
     frameCount++;
@@ -2006,6 +2080,8 @@ export function mountPrototype(): () => void {
     cabinActionHandlers.forEach(remove => remove());
     analogCleanup.forEach(remove => remove());
     scene.onBeforeRenderObservable.remove(boardingObserver);
+    stopRemoteUpdates();
+    remoteAircraft.forEach((_aircraft, id) => removeRemoteAircraft(id));
     camera.detachControl();
     scene.dispose();
     engine.dispose();
