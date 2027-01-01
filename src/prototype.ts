@@ -625,7 +625,9 @@ export function mountPrototype(): () => void {
       const preset = presets[button.dataset.camera || "orbit"];
       if (!preset) return;
       exteriorMeshes.forEach(mesh => { mesh.isVisible = !preset.cockpit; });
-      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));\n      staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));\n      serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
+      terminalRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal"));
+      staffRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
+      serviceTrafficRoots.forEach(root => root.setEnabled(button.dataset.camera === "terminal" && apronActivityStartedAt >= 0));
       cabinDetails.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin); });
       cabinLights.forEach(mesh => { mesh.isVisible = Boolean(preset.cabin) && cabinLightsOn; });
       passengerRoots.forEach(root => root.setEnabled(Boolean(preset.cabin) && passengersVisible));
